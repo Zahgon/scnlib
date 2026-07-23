@@ -117,120 +117,7 @@ SCN_BEGIN_NAMESPACE
 // Whitespace finders
 /////////////////////////////////////////////////////////////////
 
-namespace impl {
-namespace {
-template <typename R>
-bool has_nonascii_char_64(R source)
-{
-    static_assert(sizeof(*source.data()) == 1);
-    SCN_EXPECT(source.size() <= 8);
-    uint64_t word{};
-    std::memcpy(&word, source.data(), source.size());
-
-    return has_byte_greater(word, 127) != 0;
-}
-
-template <typename CuCb, typename CpCb>
-std::string_view::iterator find_classic_impl(std::string_view source,
-                                             CuCb cu_cb,
-                                             CpCb cp_cb)
-{
-    auto it = source.begin();
-
-    while (it != source.end()) {
-        auto sv =
-            detail::make_string_view_from_iterators<char>(it, source.end())
-                .substr(0, 8);
-
-        if (!has_nonascii_char_64(sv)) {
-            auto tmp_it = std::find_if(sv.begin(), sv.end(), cu_cb);
-            it = detail::make_string_view_iterator(source, tmp_it);
-            if (tmp_it != sv.end()) {
-                break;
-            }
-            continue;
-        }
-
-        for (std::size_t i = 0; i < sv.size(); ++i) {
-            auto tmp =
-                detail::make_string_view_from_iterators<char>(it, source.end());
-            auto res = get_next_code_point(tmp);
-            if (cp_cb(res.value)) {
-                return it;
-            }
-            i += static_cast<std::size_t>(
-                ranges::distance(tmp.data(), detail::to_address(res.iterator)));
-            it = detail::make_string_view_iterator(source, res.iterator);
-            SCN_ENSURE(it <= source.end());
-        }
-    }
-
-    return detail::make_string_view_iterator(source, it);
-}
-
-bool is_decimal_digit(char ch) noexcept
-{
-    static constexpr std::array<bool, 256> lookup = {
-        {false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, true,  true,
-         true,  true,  true,  true,  true,  true,  true,  true,  false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false, false, false, false, false,
-         false, false, false, false, false, false}};
-
-    return lookup[static_cast<size_t>(static_cast<unsigned char>(ch))];
-}
-
-std::string_view::iterator find_nondecimal_digit_simple_impl(
-    std::string_view source)
-{
-    return std::find_if(source.begin(), source.end(),
-                        [](char ch) noexcept { return !is_decimal_digit(ch); });
-}
-}  // namespace
-
-SCN_PUBLIC std::string_view::iterator find_classic_space_narrow_fast(
-    std::string_view source)
-{
-    return find_classic_impl(
-        source, [](char ch) { return is_ascii_space(ch); },
-        [](char32_t cp) { return detail::is_cp_space(cp); });
-}
-
-SCN_PUBLIC std::string_view::iterator find_classic_nonspace_narrow_fast(
-    std::string_view source)
-{
-    return find_classic_impl(
-        source, [](char ch) { return !is_ascii_space(ch); },
-        [](char32_t cp) { return !detail::is_cp_space(cp); });
-}
-
-SCN_PUBLIC std::string_view::iterator find_nondecimal_digit_narrow_fast(
-    std::string_view source)
-{
-    return find_nondecimal_digit_simple_impl(source);
-}
-}  // namespace impl
+namespace impl { __builtin_trap() /* STUB: not implemented */; }  // namespace impl
 
 /////////////////////////////////////////////////////////////////
 // Scanner implementations
@@ -240,24 +127,13 @@ namespace detail {
 template <typename T, typename Context>
 scan_expected<typename Context::iterator>
 scanner_scan_for_builtin_type(T& val, Context& ctx, const format_specs& specs)
-{
-    if constexpr (!detail::is_type_disabled<T>) {
-        return impl::arg_reader<Context>{ctx.range(), specs, {}}(val);
-    }
-    else {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename Range>
 scan_expected<ranges::iterator_t<Range>> internal_skip_classic_whitespace(
     Range r,
     bool allow_exhaustion)
-{
-    return impl::skip_classic_whitespace(r, allow_exhaustion)
-        .transform_error(impl::make_eof_scan_error);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 #define SCN_DEFINE_SCANNER_SCAN_FOR_TYPE(T, Context)     \
     template SCN_PUBLIC scan_expected<Context::iterator> \
@@ -305,25 +181,13 @@ SCN_PUBLIC scan_cfile_buffer::scan_cfile_buffer(std::FILE* file)
 }
 
 SCN_PUBLIC scan_cfile_buffer::~scan_cfile_buffer()
-{
-    auto f = impl::stdio_file_interface{m_file};
-    stdio_file_buffer_interface::destruct(f);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 SCN_PUBLIC bool scan_cfile_buffer::do_fill()
-{
-    auto f = impl::stdio_file_interface{m_file};
-    return stdio_file_buffer_interface::fill(
-        f, m_current_view, m_putback_buffer, m_source_error, m_latest);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 SCN_PUBLIC bool scan_cfile_buffer::do_sync(std::ptrdiff_t position)
-{
-    auto f = impl::stdio_file_interface{m_file};
-    return stdio_file_buffer_interface::sync(f, position, *this, m_current_view,
-                                             m_putback_buffer,
-                                             true) == position;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 SCN_PUBLIC scan_file_buffer::scan_file_buffer(scan_file& file)
     : base(scan_file_access::get_handle(file)),
@@ -335,26 +199,10 @@ SCN_PUBLIC scan_file_buffer::scan_file_buffer(scan_file& file)
 SCN_PUBLIC scan_file_buffer::~scan_file_buffer() = default;
 
 SCN_PUBLIC bool scan_file_buffer::do_fill()
-{
-    if (scan_cfile_buffer::do_fill()) {
-        m_prelude.clear();
-        return true;
-    }
-    return false;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 SCN_PUBLIC bool scan_file_buffer::do_sync(std::ptrdiff_t position)
-{
-    auto f = impl::stdio_file_interface{m_file};
-    if (auto i = stdio_file_buffer_interface::sync(
-            f, position, *this, m_current_view, m_putback_buffer,
-            m_prelude.empty());
-        i != position) {
-        detail::set_prelude_after_sync(m_prelude, position, i, m_current_view,
-                                       m_putback_buffer);
-    }
-    return true;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 SCN_CLANG_PUSH
 SCN_CLANG_IGNORE("-Wexit-time-destructors")
@@ -363,54 +211,29 @@ static std::mutex stdin_mutex{};
 
 #if !SCN_DISABLE_IOSTREAM
 static auto& get_stdin_buffer()
-{
-    static std::optional<scan_istream_buffer> buf{};
-    return buf;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 void prompt_print(const char* msg)
-{
-    std::cout << msg << std::flush;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 #else
 static auto& get_stdin_buffer()
-{
-    static std::optional<scan_cfile_buffer> buf{};
-    return buf;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 void prompt_print(const char* msg)
-{
-    std::printf("%s", msg);
-    std::fflush(stdout);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 #endif
 
 SCN_CLANG_POP
 
 SCN_PUBLIC void stdin_acquire()
-{
-    stdin_mutex.lock();
-#if !SCN_DISABLE_IOSTREAM
-    get_stdin_buffer().emplace(std::cin);
-#else
-    get_stdin_buffer().emplace(stdin);
-#endif
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 SCN_PUBLIC void stdin_release()
-{
-    get_stdin_buffer().reset();
-    stdin_mutex.unlock();
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 SCN_PUBLIC scan_buffer& make_scan_buffer(stdin_tag_t,
                                          make_scan_buffer_tag) noexcept
-{
-    SCN_ASSERT(get_stdin_buffer(),
-               "stdin not locked, stdin_buffer not created");
-    return *get_stdin_buffer();
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 }  // namespace detail
 
@@ -423,17 +246,11 @@ SCN_PUBLIC scan_buffer& make_scan_buffer(stdin_tag_t,
 namespace detail {
 template <typename Locale>
 locale_ref::locale_ref(const Locale& loc) : m_locale(&loc)
-{
-    static_assert(std::is_same_v<Locale, std::locale>);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename Locale>
 Locale locale_ref::get() const
-{
-    static_assert(std::is_same_v<Locale, std::locale>);
-    return m_locale ? *static_cast<const std::locale*>(m_locale)
-                    : std::locale{};
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template SCN_PUBLIC locale_ref::locale_ref(const std::locale&);
 template SCN_PUBLIC auto locale_ref::get() const -> std::locale;
@@ -443,10 +260,7 @@ template SCN_PUBLIC auto locale_ref::get() const -> std::locale;
 
 namespace detail {
 SCN_PUBLIC scan_error handle_error(scan_error e)
-{
-    SCN_UNLIKELY_ATTR
-    return e;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 }  // namespace detail
 
 /////////////////////////////////////////////////////////////////
@@ -495,11 +309,7 @@ struct float_traits<float> {
 
     SCN_MAYBE_UNUSED static void apply_nan_payload(nan_repr& r,
                                                    std::uint64_t payload)
-    {
-        SCN_EXPECT(r.quiet_nan == 1);
-        SCN_EXPECT(r.exponent == 0xff);
-        r.mantissa = static_cast<unsigned>(payload);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 template <>
@@ -549,12 +359,7 @@ struct float_traits<double> {
 
     SCN_MAYBE_UNUSED static void apply_nan_payload(nan_repr& r,
                                                    std::uint64_t payload)
-    {
-        SCN_EXPECT(r.quiet_nan == 1);
-        SCN_EXPECT(r.exponent == (1u << 11u) - 1u);
-        r.mantissa0 = static_cast<unsigned>(payload >> 32);
-        r.mantissa1 = static_cast<unsigned>(payload);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 struct float_traits_x87 {
@@ -615,12 +420,7 @@ struct float_traits_x87 {
 
     SCN_MAYBE_UNUSED static void apply_nan_payload(nan_repr& r,
                                                    std::uint64_t payload)
-    {
-        SCN_EXPECT(r.quiet_nan == 1);
-        SCN_EXPECT(r.exponent == (1u << 15u) - 1u);
-        r.mantissa0 = static_cast<unsigned>(payload >> 32);
-        r.mantissa1 = static_cast<unsigned>(payload);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 struct float_traits_binary128 {
@@ -681,25 +481,11 @@ struct float_traits_binary128 {
 
     SCN_MAYBE_UNUSED static void apply_nan_payload(nan_repr& r,
                                                    std::uint64_t payload)
-    {
-        SCN_EXPECT(r.quiet_nan == 1);
-        SCN_EXPECT(r.exponent == (1u << 15u) - 1u);
-        r.mantissa0 = 0;
-        r.mantissa1 = 0;
-        r.mantissa2 = static_cast<unsigned>(payload >> 32);
-        r.mantissa3 = static_cast<unsigned>(payload);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
 #if SCN_HAS_INT128
     SCN_MAYBE_UNUSED static void apply_nan_payload(nan_repr& r, uint128 payload)
-    {
-        SCN_EXPECT(r.quiet_nan == 1);
-        SCN_EXPECT(r.exponent == (1u << 15u) - 1u);
-        r.mantissa0 = static_cast<unsigned>(payload >> 96);
-        r.mantissa1 = static_cast<unsigned>(payload >> 64);
-        r.mantissa2 = static_cast<unsigned>(payload >> 32);
-        r.mantissa3 = static_cast<unsigned>(payload);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 #endif
 };
 
@@ -715,29 +501,11 @@ struct float_traits_doubledouble {
 
     SCN_MAYBE_UNUSED static void apply_nan_payload(nan_repr& r,
                                                    std::uint64_t payload)
-    {
-        // -2, because of the implicit +1,
-        // and the bit for signaling/quiet NaN
-        static constexpr auto high_bits =
-            std::numeric_limits<double>::digits - 2;
-        float_traits<double>::apply_nan_payload(r.high, payload);
-        float_traits<double>::apply_nan_payload(r.low, payload >> high_bits);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
 #if SCN_HAS_INT128
     SCN_MAYBE_UNUSED static void apply_nan_payload(nan_repr& r, uint128 payload)
-    {
-        // -2, because of the implicit +1,
-        // and the bit for signaling/quiet NaN
-        static constexpr auto high_bits =
-            std::numeric_limits<double>::digits - 2;
-        float_traits<double>::apply_nan_payload(
-            r.high, static_cast<std::uint64_t>(payload));
-        r.low.quiet_nan = 1;
-        r.low.exponent = (1u << 11u) - 1u;
-        float_traits<double>::apply_nan_payload(
-            r.low, static_cast<std::uint64_t>(payload >> high_bits));
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 #endif
 };
 
@@ -803,11 +571,7 @@ struct float_traits<std::float16_t> {
 
     SCN_MAYBE_UNUSED static void apply_nan_payload(nan_repr& r,
                                                    std::uint64_t payload)
-    {
-        SCN_EXPECT(r.quiet_nan == 1);
-        SCN_EXPECT(r.exponent == (1u << 5u) - 1u);
-        r.mantissa = static_cast<unsigned>(payload);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 #endif
 
@@ -865,19 +629,14 @@ struct float_traits<std::bfloat16_t> {
 
     SCN_MAYBE_UNUSED static void apply_nan_payload(nan_repr& r,
                                                    std::uint64_t payload)
-    {
-        SCN_EXPECT(r.quiet_nan == 1);
-        SCN_EXPECT(r.exponent == (1u << 8u) - 1u);
-        r.mantissa = static_cast<unsigned>(payload);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 #endif
 
 SCN_GCC_POP  // -Wconversion
 
     namespace
-{
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 // Detect +0.0, -0.0, +inf, and -inf, despite stuff like -ffast-math
 
@@ -886,103 +645,26 @@ SCN_GCC_COMPAT_IGNORE("-Wfloat-equal")
 
 template <typename T>
 SCN_NODISCARD bool is_float_any_zero(T value)
-{
-    return value == static_cast<T>(0.0) || value == static_cast<T>(-0.0);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename T>
 SCN_NODISCARD bool is_float_positive_zero(T value)
-{
-#if defined(__NO_SIGNED_ZEROS__) && __NO_SIGNED_ZEROS__
-    using repr = typename float_traits<T>::value_repr;
-    repr expected{};
-    repr received{};
-    std::memcpy(&received, &value, sizeof(repr));
-    if constexpr (std::is_base_of_v<float_traits_x87, float_traits<T>>) {
-        received.padding = 0;
-    }
-    return std::memcmp(&received, &expected, sizeof(repr)) == 0;
-#else
-    return value == static_cast<T>(0.0);
-#endif
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 template <typename T>
 SCN_NODISCARD bool is_float_negative_zero(T value)
-{
-#if defined(__NO_SIGNED_ZEROS__) && __NO_SIGNED_ZEROS__
-    using repr = typename float_traits<T>::value_repr;
-    repr expected{};
-    expected.negative = 1;
-    repr received{};
-    std::memcpy(&received, &value, sizeof(repr));
-    if constexpr (std::is_base_of_v<float_traits_x87, float_traits<T>>) {
-        received.padding = 0;
-    }
-    return std::memcmp(&received, &expected, sizeof(repr)) == 0;
-#else
-    return value == static_cast<T>(-0.0);
-#endif
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename T>
 SCN_NODISCARD bool is_float_positive_infinity(T value)
-{
-    if constexpr (std::numeric_limits<T>::has_infinity) {
-#if defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__
-        using repr = typename float_traits<T>::value_repr;
-        repr expected{};
-        SCN_GCC_PUSH
-        SCN_GCC_IGNORE("-Woverflow")
-        expected.exponent = std::numeric_limits<unsigned>::max();
-        SCN_GCC_POP
-        repr received{};
-        std::memcpy(&received, &value, sizeof(repr));
-        if constexpr (std::is_base_of_v<float_traits_x87, float_traits<T>>) {
-            expected.one = 1;
-            received.padding = 0;
-        }
-        return std::memcmp(&received, &expected, sizeof(repr)) == 0;
-#else
-        return value == std::numeric_limits<T>::infinity();
-#endif
-    }
-    else {
-        return false;
-    }
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 template <typename T>
 SCN_NODISCARD bool is_float_negative_infinity(T value)
-{
-    if constexpr (std::numeric_limits<T>::has_infinity) {
-#if defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__
-        using repr = typename float_traits<T>::value_repr;
-        repr expected{};
-        SCN_GCC_PUSH
-        SCN_GCC_IGNORE("-Woverflow")
-        expected.exponent = std::numeric_limits<unsigned>::max();
-        SCN_GCC_POP
-        expected.negative = 1;
-        repr received{};
-        std::memcpy(&received, &value, sizeof(repr));
-        if constexpr (std::is_base_of_v<float_traits_x87, float_traits<T>>) {
-            expected.one = 1;
-            received.padding = 0;
-        }
-        return std::memcmp(&received, &expected, sizeof(repr)) == 0;
-#else
-        return value == -std::numeric_limits<T>::infinity();
-#endif
-    }
-    else {
-        return false;
-    }
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 SCN_GCC_COMPAT_POP  // -Wfloat-equal
 
     namespace
-{
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename CharT>
 struct impl_init_data {
@@ -1004,196 +686,23 @@ struct strtod_impl_base {
     scan_expected<std::ptrdiff_t> parse(T& value,
                                         const CharT* src,
                                         Strtod strtod_cb)
-    {
-        CharT* end{};
-        errno = 0;
-        value = strtod_cb(src, &end);
-        const auto saved_errno = errno;
-        auto chars_read = end - src;
-
-        SCN_TRY_DISCARD(this->check_error(chars_read, saved_errno, value));
-
-        if (m_kind == float_reader_base::float_kind::hex_without_prefix &&
-            chars_read >= 2) {
-            chars_read -= 2;
-        }
-
-        return chars_read;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename CharT>
     const CharT* get_null_terminated_source(
         contiguous_range_factory<CharT>& input)
-    {
-        if (!input.stores_allocated_string()) {
-            // TODO: call float_reader::read_source?
-            auto first_space = read_until_classic_space(input.view());
-            input.assign(
-                std::basic_string<CharT>{input.view().begin(), first_space});
-        }
-
-        if (this->m_kind == float_reader_base::float_kind::hex_without_prefix) {
-            if constexpr (std::is_same_v<CharT, char>) {
-                input.get_allocated_string().insert(0, "0x");
-            }
-            else {
-                input.get_allocated_string().insert(0, L"0x");
-            }
-        }
-
-        return input.get_allocated_string().c_str();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     SCN_NODISCARD scan_expected<void> check_error(std::ptrdiff_t chars_read,
                                                   int c_errno,
                                                   T value) const
-    {
-        if (is_float_any_zero(value) && chars_read == 0) {
-            SCN_UNLIKELY_ATTR
-            return detail::unexpected_scan_error(
-                scan_error::invalid_scanned_value,
-                "strtod failed: No conversion");
-        }
-
-        if (m_kind == float_reader_base::float_kind::hex_with_prefix &&
-            (m_options & float_reader_base::allow_hex) == 0) {
-            SCN_UNLIKELY_ATTR
-            return detail::unexpected_scan_error(
-                scan_error::invalid_scanned_value,
-                "strtod failed: Hexfloats parsed, "
-                "but they're disallowed by the format string");
-        }
-
-        if (c_errno == ERANGE && is_float_positive_zero(value)) {
-            SCN_UNLIKELY_ATTR
-            return detail::unexpected_scan_error(
-                scan_error::value_positive_underflow,
-                "strtod failed: Value too small");
-        }
-        if (c_errno == ERANGE && is_float_negative_zero(value)) {
-            SCN_UNLIKELY_ATTR
-            return detail::unexpected_scan_error(
-                scan_error::value_negative_underflow,
-                "strtod failed: Value too small");
-        }
-
-        // This doesn't set ERANGE on all C standard library implementations,
-        // so we need to check whether we were actually expecting infinity
-        if (m_kind != float_reader_base::float_kind::inf_short &&
-            m_kind != float_reader_base::float_kind::inf_long &&
-            is_float_positive_infinity(value)) {
-            SCN_UNLIKELY_ATTR
-            return detail::unexpected_scan_error(
-                scan_error::value_positive_overflow,
-                "strtod failed: Value too large");
-        }
-        if (m_kind != float_reader_base::float_kind::inf_short &&
-            m_kind != float_reader_base::float_kind::inf_long &&
-            is_float_negative_infinity(value)) {
-            SCN_UNLIKELY_ATTR
-            return detail::unexpected_scan_error(
-                scan_error::value_negative_overflow,
-                "strtod failed: Value too large");
-        }
-
-        return {};
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     static T generic_narrow_strtod(const char* str, char** str_end)
-    {
-#if SCN_HAS_STD_F16 && defined(__HAVE_FLOAT16) && __HAVE_FLOAT16
-        if constexpr (std::is_same_v<T, std::float16_t>) {
-            set_clocale_classic_guard clocale_guard{LC_NUMERIC};
-            return static_cast<std::float16_t>(::strtof16(str, str_end));
-        }
-#endif
-
-#if SCN_XLOCALE == SCN_XLOCALE_POSIX
-        static locale_t cloc = ::newlocale(LC_ALL_MASK, "C", NULL);
-        if constexpr (std::is_same_v<T, float>) {
-            return ::strtof_l(str, str_end, cloc);
-        }
-        else if constexpr (std::is_same_v<T, double>) {
-            return ::strtod_l(str, str_end, cloc);
-        }
-        else if constexpr (std::is_same_v<T, long double>) {
-            return ::strtold_l(str, str_end, cloc);
-        }
-#elif SCN_XLOCALE == SCN_XLOCALE_MSVC
-        static _locale_t cloc = ::_create_locale(LC_ALL, "C");
-        if constexpr (std::is_same_v<T, float>) {
-            return ::_strtof_l(str, str_end, cloc);
-        }
-        else if constexpr (std::is_same_v<T, double>) {
-            return ::_strtod_l(str, str_end, cloc);
-        }
-        else if constexpr (std::is_same_v<T, long double>) {
-            return ::_strtold_l(str, str_end, cloc);
-        }
-#else
-        set_clocale_classic_guard clocale_guard{LC_NUMERIC};
-        if constexpr (std::is_same_v<T, float>) {
-            return std::strtof(str, str_end);
-        }
-        else if constexpr (std::is_same_v<T, double>) {
-            return std::strtod(str, str_end);
-        }
-        else if constexpr (std::is_same_v<T, long double>) {
-            return std::strtold(str, str_end);
-        }
-#endif
-
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     static T generic_wide_strtod(const wchar_t* str, wchar_t** str_end)
-    {
-#if SCN_HAS_STD_F16 && defined(__HAVE_FLOAT16) && __HAVE_FLOAT16
-        if constexpr (std::is_same_v<T, std::float16_t>) {
-            set_clocale_classic_guard clocale_guard{LC_NUMERIC};
-            return static_cast<std::float16_t>(::wcstof16(str, str_end));
-        }
-#endif
-
-#if SCN_XLOCALE == SCN_XLOCALE_POSIX
-        static locale_t cloc = ::newlocale(LC_ALL_MASK, "C", NULL);
-        if constexpr (std::is_same_v<T, float>) {
-            return ::wcstof_l(str, str_end, cloc);
-        }
-        else if constexpr (std::is_same_v<T, double>) {
-            return ::wcstod_l(str, str_end, cloc);
-        }
-        else if constexpr (std::is_same_v<T, long double>) {
-            return ::wcstold_l(str, str_end, cloc);
-        }
-#elif SCN_XLOCALE == SCN_XLOCALE_MSVC
-        static _locale_t cloc = ::_create_locale(LC_ALL, "C");
-        if constexpr (std::is_same_v<T, float>) {
-            return ::_wcstof_l(str, str_end, cloc);
-        }
-        else if constexpr (std::is_same_v<T, double>) {
-            return ::_wcstod_l(str, str_end, cloc);
-        }
-        else if constexpr (std::is_same_v<T, long double>) {
-            return ::_wcstold_l(str, str_end, cloc);
-        }
-#else
-        set_clocale_classic_guard clocale_guard{LC_NUMERIC};
-        if constexpr (std::is_same_v<T, float>) {
-            return std::wcstof(str, str_end);
-        }
-        else if constexpr (std::is_same_v<T, double>) {
-            return std::wcstod(str, str_end);
-        }
-        else if constexpr (std::is_same_v<T, long double>) {
-            return std::wcstold(str, str_end);
-        }
-#endif
-
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     float_reader_base::float_kind m_kind;
     unsigned m_options;
@@ -1204,26 +713,15 @@ class strtod_impl : public strtod_impl_base<T> {
 public:
     explicit strtod_impl(impl_init_data<CharT>& data)
         : strtod_impl_base<T>{data.kind, data.options}, m_input(data.input)
-    {
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename F>
     scan_expected<std::ptrdiff_t> operator()(T& value, F&&)
-    {
-        return this->parse(value, this->get_null_terminated_source(m_input),
-                           generic_strtod);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
 private:
     static T generic_strtod(const CharT* str, CharT** str_end)
-    {
-        if constexpr (std::is_same_v<CharT, char>) {
-            return strtod_impl_base<T>::generic_narrow_strtod(str, str_end);
-        }
-        else {
-            return strtod_impl_base<T>::generic_wide_strtod(str, str_end);
-        }
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     contiguous_range_factory<CharT>& m_input;
 };
@@ -1297,28 +795,7 @@ struct SCN_MAYBE_UNUSED from_chars_impl_base {
 protected:
     SCN_MAYBE_UNUSED scan_expected<std::chars_format> get_flags(
         std::string_view& input) const
-    {
-        auto flags = map_options_to_flags();
-
-        if ((flags & std::chars_format::hex) != std::chars_format{}) {
-            if (m_kind == float_reader_base::float_kind::hex_without_prefix) {
-                return std::chars_format::hex;
-            }
-            else if (m_kind == float_reader_base::float_kind::hex_with_prefix) {
-                input = input.substr(2);
-                return std::chars_format::hex;
-            }
-
-            flags &= ~std::chars_format::hex;
-            if (flags == std::chars_format{}) {
-                return detail::unexpected_scan_error(
-                    scan_error::invalid_scanned_value,
-                    "std::from_chars: Expected a hexfloat");
-            }
-        }
-
-        return flags;
-    }
+    { return {}; }
 
     contiguous_range_factory<char>& m_input;
     float_reader_base::float_kind m_kind;
@@ -1350,241 +827,7 @@ public:
 
     template <typename F>
     scan_expected<std::ptrdiff_t> operator()(T& value, F&& fallback) const
-    {
-        auto input_view = m_input.view();
-        const auto flags = get_flags(input_view);
-        if (SCN_UNLIKELY(!flags)) {
-            return unexpected(flags.error());
-        }
-
-        const auto result = std::from_chars(
-            input_view.data(), input_view.data() + input_view.size(), value,
-            *flags);
-
-        if (SCN_UNLIKELY(result.ec == std::errc::invalid_argument)) {
-            return detail::unexpected_scan_error(
-                scan_error::invalid_scanned_value,
-                "std::from_chars: invalid_argument");
-        }
-        if (result.ec == std::errc::result_out_of_range) {
-            // std::from_chars doesn't give us a way to distinguish between
-            // different kinds of over-/underflow:
-            // per the standard, `value` is unmodified.
-            // Do some parsing manually to try to determine what's up.
-
-            // Get the exponent of the parsed float.
-            // This is used to grok the order of magnitude
-            // to determine whether we overflowed or underflowed.
-
-            const auto [exponent, exponent_base] =
-                [kind = m_kind,
-                 input = detail::make_string_view_from_pointers<char>(
-                     input_view.data(),
-                     result.ptr)]() mutable -> std::pair<int, int> {
-                if (kind == float_reader_base::float_kind::generic) {
-                    kind =
-                        read_until_code_unit(input,
-                                             [](char ch) {
-                                                 return ch == 'e' || ch == 'E';
-                                             }) == input.end()
-                            ? float_reader_base::float_kind::fixed
-                            : float_reader_base::float_kind::scientific;
-                }
-
-                if (kind == float_reader_base::float_kind::fixed) {
-                    // xxx.yyy
-
-                    auto decimal_point_it = read_until_code_unit(input, '.');
-                    auto whole_part =
-                        detail::make_string_view_from_iterators<char>(
-                            read_while_code_unit(input, '0'), decimal_point_it);
-
-                    if (!whole_part.empty()) {
-                        // xxx.yyy
-                        // Non-zero digits before the decimal point,
-                        // that determines the base-10 exponent
-                        return {static_cast<int>(whole_part.size()), 10};
-                    }
-
-                    auto decimal_part =
-                        detail::make_string_view_from_iterators<char>(
-                            decimal_point_it == input.end()
-                                ? decimal_point_it
-                                : decimal_point_it + 1,
-                            input.end());
-                    auto decimal_initial_zeroes_part =
-                        detail::make_string_view_from_iterators<char>(
-                            decimal_part.begin(),
-                            read_while_code_unit(decimal_part, '0'));
-
-                    // 0.000yyy
-                    // Base-10 exponent determined by number of zeroes
-                    // after the decimal point, plus one (0.y -> exponent is -1)
-                    return {-(1 + static_cast<int>(
-                                      decimal_initial_zeroes_part.size())),
-                            10};
-                }
-
-                if (kind == float_reader_base::float_kind::scientific) {
-                    // xxx.yyyEzzz
-
-                    auto exponent_it = read_until_code_unit(
-                        input, [](char ch) { return ch == 'e' || ch == 'E'; });
-                    auto significand_part =
-                        detail::make_string_view_from_iterators<char>(
-                            input.begin(), exponent_it);
-
-                    auto decimal_point_it =
-                        read_until_code_unit(significand_part, '.');
-                    auto whole_part =
-                        detail::make_string_view_from_iterators<char>(
-                            read_while_code_unit(significand_part, '0'),
-                            decimal_point_it);
-                    auto decimal_part =
-                        detail::make_string_view_from_iterators<char>(
-                            detail::to_address(decimal_point_it) ==
-                                    detail::to_address(exponent_it)
-                                ? decimal_point_it
-                                : decimal_point_it + 1,
-                            exponent_it);
-
-                    SCN_EXPECT(exponent_it != input.end());
-                    auto exponent_part =
-                        detail::make_string_view_from_iterators<char>(
-                            exponent_it + 1, input.end());
-                    int exponent_value{};
-                    if (auto r = reader_impl_for_int<char>{}.read_default(
-                            exponent_part, exponent_value, {});
-                        !r) {
-                        if (r.error() == scan_error::value_positive_overflow) {
-                            return {std::numeric_limits<int>::max(), 0};
-                        }
-                        if (r.error() == scan_error::value_negative_overflow) {
-                            return {std::numeric_limits<int>::min(), 0};
-                        }
-                        SCN_EXPECT(false);
-                        SCN_UNREACHABLE;
-                    }
-
-                    if (!whole_part.empty()) {
-                        return {static_cast<int>(whole_part.size()) +
-                                    exponent_value,
-                                10};
-                    }
-
-                    auto decimal_initial_zeroes_part =
-                        detail::make_string_view_from_iterators<char>(
-                            decimal_part.begin(),
-                            read_while_code_unit(decimal_part, '0'));
-                    return {-(1 + static_cast<int>(
-                                      decimal_initial_zeroes_part.size())) +
-                                exponent_value,
-                            10};
-                }
-
-                if (kind == float_reader_base::float_kind::hex_with_prefix ||
-                    kind == float_reader_base::float_kind::hex_without_prefix) {
-                    // xxx.yyyPzzz
-                    // Hex prefix ("0x") has been stripped previously
-                    auto exponent_it = read_until_code_unit(
-                        input, [](char ch) { return ch == 'p' || ch == 'P'; });
-                    auto significand_part =
-                        detail::make_string_view_from_iterators<char>(
-                            input.begin(), exponent_it);
-
-                    auto radix_point_it =
-                        read_until_code_unit(significand_part, '.');
-                    auto whole_part =
-                        detail::make_string_view_from_iterators<char>(
-                            read_while_code_unit(significand_part, '0'),
-                            radix_point_it);
-                    auto fractional_part =
-                        detail::make_string_view_from_iterators<char>(
-                            detail::to_address(radix_point_it) ==
-                                    detail::to_address(exponent_it)
-                                ? radix_point_it
-                                : radix_point_it + 1,
-                            exponent_it);
-
-                    SCN_EXPECT(exponent_it != input.end());
-                    auto exponent_part =
-                        detail::make_string_view_from_iterators<char>(
-                            exponent_it + 1, input.end());
-                    int exponent_value{};
-                    if (auto r = reader_impl_for_int<char>{}.read_default(
-                            exponent_part, exponent_value, {});
-                        !r) {
-                        if (r.error() == scan_error::value_positive_overflow) {
-                            return {std::numeric_limits<int>::max(), 0};
-                        }
-                        if (r.error() == scan_error::value_negative_overflow) {
-                            return {std::numeric_limits<int>::min(), 0};
-                        }
-                        SCN_EXPECT(false);
-                        SCN_UNREACHABLE;
-                    }
-
-                    if (!whole_part.empty()) {
-                        return {static_cast<int>(whole_part.size()) +
-                                    exponent_value / 8,
-                                16};
-                    }
-
-                    auto fractional_initial_zeroes_part =
-                        detail::make_string_view_from_iterators<char>(
-                            fractional_part.begin(),
-                            read_while_code_unit(fractional_part, '0'));
-                    return {-(1 + static_cast<int>(
-                                      fractional_initial_zeroes_part.size())) +
-                                exponent_value / 8,
-                            16};
-                }
-
-                SCN_EXPECT(false);
-                SCN_UNREACHABLE;
-            }();
-
-            if (exponent > 0) {
-                return detail::unexpected_scan_error(
-                    scan_error::value_positive_overflow,
-                    "std::from_chars: result_out_of_range, value too large");
-            }
-
-            // Some implementations treat subnormals as underflow.
-            // We don't want that, we consider them to be valid values.
-            // Check if the exponent we got could be a subnormal,
-            // and fall back if that's the case.
-
-            if (exponent_base == 10) {
-                if (exponent >= static_cast<int>(std::log10(
-                                    std::numeric_limits<T>::denorm_min()))) {
-                    return fallback(detail::unexpected_scan_error(
-                        scan_error::value_positive_underflow,
-                        "std::from_chars: result_out_of_range, "
-                        "value too small, possibly subnormal"));
-                }
-            }
-            if (exponent_base == 16) {
-                if (exponent >=
-                    static_cast<int>(
-                        std::log2(std::numeric_limits<T>::denorm_min()) /
-                        std::log2(static_cast<T>(16.0)))) {
-                    return fallback(detail::unexpected_scan_error(
-                        scan_error::value_positive_underflow,
-                        "std::from_chars: result_out_of_range, "
-                        "value too small, possibly subnormal"));
-                }
-            }
-
-            // Definitely smaller than the smallest subnormal,
-            // just error out.
-            return detail::unexpected_scan_error(
-                scan_error::value_positive_underflow,
-                "std::from_chars: result_out_of_range, value too small");
-        }
-
-        return result.ptr - m_input.view().data();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 struct from_chars_impl_traits {
@@ -1645,72 +888,15 @@ template <typename CharT, typename T>
 struct fast_float_impl : fast_float_impl_base {
     fast_float_impl(impl_init_data<CharT>& data)
         : fast_float_impl_base{data.m_kind, data.m_options}, m_input(data.input)
-    {
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename F>
     scan_expected<std::ptrdiff_t> operator()(T& value, F&& fallback) const
-    {
-        if (m_kind == float_reader_base::float_kind::hex_without_prefix ||
-            m_kind == float_reader_base::float_kind::hex_with_prefix) {
-            // fast_float doesn't support hexfloats
-            return fallback({});
-        }
-
-        const auto flags = get_flags();
-        const auto view = get_view();
-        const auto result = fast_float::from_chars(
-            view.data(), view.data() + view.size(), value, flags);
-
-        if (SCN_UNLIKELY(result.ec == std::errc::invalid_argument)) {
-            return detail::unexpected_scan_error(
-                scan_error::invalid_scanned_value,
-                "fast_float: invalid_argument");
-        }
-        if (SCN_UNLIKELY(result.ec == std::errc::result_out_of_range)) {
-            // No need to handle -inf and -0.0,
-            // the sign is stripped from the input,
-            // so the result is always positive.
-            // The sign is applied outside this call,
-            // and these errors are turned into their negative counterparts,
-            // if necessary.
-
-            if (is_float_positive_infinity(value)) {
-                return detail::unexpected_scan_error(
-                    scan_error::value_positive_overflow,
-                    "fast_float: result_out_of_range, value too large");
-            }
-            if (is_float_any_zero(value)) {
-                return detail::unexpected_scan_error(
-                    scan_error::value_positive_underflow,
-                    "fast_float: result_out_of_range, value too small");
-            }
-
-            return fallback(detail::unexpected_scan_error(
-                scan_error::invalid_scanned_value,
-                "fast_float: Unknown result_out_of_range error"));
-        }
-
-        return result.ptr - view.data();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
 private:
     auto get_view() const
-    {
-        if constexpr (sizeof(CharT) == 1) {
-            return m_input.view();
-        }
-        else if constexpr (sizeof(CharT) == 2) {
-            return std::u16string_view{
-                reinterpret_cast<const char16_t*>(m_input.view().data()),
-                m_input.view().size()};
-        }
-        else {
-            return std::u32string_view{
-                reinterpret_cast<const char32_t*>(m_input.view().data()),
-                m_input.view().size()};
-        }
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     contiguous_range_factory<CharT>& m_input;
 };
@@ -1743,22 +929,7 @@ struct fast_float_impl_traits {
 
 template <typename F, typename Payload>
 void apply_nan_payload(F& value, Payload payload)
-{
-    if constexpr (!std::is_same_v<F, long double> ||
-                  !std::is_same_v<float_traits_for_long_double,
-                                  nil_float_traits>) {
-        using traits = float_traits<F>;
-        typename traits::nan_repr bits{};
-        std::memcpy(&bits, &value, sizeof(bits));
-        traits::apply_nan_payload(bits, payload);
-        std::memcpy(&value, &bits, sizeof(bits));
-    }
-    else {
-        static_assert(detail::dependent_false<F, float_traits_for_long_double,
-                                              Payload>::value,
-                      "");
-    }
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename Traits, typename CharT, typename FloatT>
 struct float_impl {
@@ -1822,169 +993,31 @@ scan_expected<std::ptrdiff_t> parse_float_value_using_impl(
     impl_init_data<CharT>& data,
     T& value,
     Fallback&& fallback)
-{
-    auto impl = typename Impl::impl_type{data};
-
-    if constexpr (std::is_same_v<T, typename Impl::float_type>) {
-        return impl(value, fallback);
-    }
-    else {
-        return impl(*reinterpret_cast<typename Impl::float_type*>(&value),
-                    fallback);
-    }
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename CharT, typename T>
 scan_expected<std::ptrdiff_t> dispatch_parse_float_value(impl_init_data<CharT>&,
                                                          T&)
-{
-    return detail::unexpected_scan_error(
-        scan_error::type_not_supported,
-        "No valid floating-point parser available for this type");
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename CharT, typename T, typename Impl, typename... Impls>
 scan_expected<std::ptrdiff_t> dispatch_parse_float_value(
     impl_init_data<CharT>& data,
     T& value)
-{
-    if constexpr (std::is_same_v<Impl, float_null_impl>) {
-        return dispatch_parse_float_value<CharT, T, Impls...>(data, value);
-    }
-    else {
-        auto next =
-            [&](scan_expected<void> err) -> scan_expected<std::ptrdiff_t> {
-            if constexpr ((std::is_same_v<Impls, float_null_impl> && ...)) {
-                // If this is the last valid impl we have,
-                // propagate the error we got
-                if (!err.has_value()) {
-                    return unexpected(err.error());
-                }
-            }
-            // We still have valid impls to go, try those out
-            return dispatch_parse_float_value<CharT, T, Impls...>(data, value);
-        };
-        return parse_float_value_using_impl<CharT, T, Impl>(data, value, next);
-    }
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename CharT, typename T>
 scan_expected<std::ptrdiff_t> parse_float_value(
     impl_init_data<CharT> data,
     contiguous_range_factory<CharT>& nan_payload,
     T& value)
-{
-    if (data.kind == float_reader_base::float_kind::inf_short) {
-        if constexpr (std::numeric_limits<T>::has_infinity) {
-            value = std::numeric_limits<T>::infinity();
-            return static_cast<std::ptrdiff_t>(std::strlen("inf"));
-        }
-        else {
-            return detail::unexpected_scan_error(
-                scan_error::invalid_scanned_value,
-                "Type doesn't support infinities");
-        }
-    }
-    if (data.kind == float_reader_base::float_kind::inf_long) {
-        if constexpr (std::numeric_limits<T>::has_infinity) {
-            value = std::numeric_limits<T>::infinity();
-            return static_cast<std::ptrdiff_t>(std::strlen("infinity"));
-        }
-        else {
-            return detail::unexpected_scan_error(
-                scan_error::invalid_scanned_value,
-                "Type doesn't support infinities");
-        }
-    }
-    if (data.kind == float_reader_base::float_kind::nan_simple) {
-        if constexpr (std::numeric_limits<T>::has_quiet_NaN) {
-            value = std::numeric_limits<T>::quiet_NaN();
-            return static_cast<std::ptrdiff_t>(std::strlen("nan"));
-        }
-        else {
-            return detail::unexpected_scan_error(
-                scan_error::invalid_scanned_value,
-                "Type doesn't support quiet NaNs");
-        }
-    }
-    if (data.kind == float_reader_base::float_kind::nan_with_payload) {
-        if constexpr (std::numeric_limits<T>::has_quiet_NaN) {
-            value = std::numeric_limits<T>::quiet_NaN();
-
-            if constexpr (std::numeric_limits<T>::is_iec559) {
-                // Use uint64, if the mantissa of T has 64 (or less) bits.
-#if SCN_HAS_INT128
-                using payload_type =
-                    std::conditional_t<std::numeric_limits<T>::digits <= 64,
-                                       std::uint64_t, uint128>;
-#else
-                using payload_type = std::uint64_t;
-#endif
-                payload_type payload{};
-                if (auto result = reader_impl_for_int<CharT>{}.read_default(
-                        nan_payload.view(), payload, {})) {
-                    apply_nan_payload(value, payload);
-                }
-                else if (result.error().code() ==
-                         scan_error::value_positive_overflow) {
-                    apply_nan_payload(value,
-                                      std::numeric_limits<payload_type>::max());
-                }
-            }
-
-            return static_cast<std::ptrdiff_t>(std::strlen("nan()") +
-                                               nan_payload.view().size());
-        }
-        else {
-            return detail::unexpected_scan_error(
-                scan_error::invalid_scanned_value,
-                "Type doesn't support quiet NaNs");
-        }
-    }
-
-    SCN_EXPECT(!data.input.view().empty());
-    if (data.kind == float_reader_base::float_kind::hex_without_prefix) {
-        if (SCN_UNLIKELY(char_to_int(data.input.view().front()) >= 16)) {
-            return detail::unexpected_scan_error(
-                scan_error::invalid_scanned_value,
-                "Invalid floating-point digit");
-        }
-    }
-    if (SCN_UNLIKELY(char_to_int(data.input.view().front()) >= 10)) {
-        return detail::unexpected_scan_error(scan_error::invalid_scanned_value,
-                                             "Invalid floating-point digit");
-    }
-
-    return dispatch_parse_float_value<
-        CharT, T, get_float_impl_for<fast_float_impl_traits, CharT, T>,
-        get_float_impl_for<from_chars_impl_traits, CharT, T>,
-        get_float_impl_for<strtod_impl_traits, CharT, T>>(data, value);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 }  // namespace
 
 template <typename CharT>
 template <typename T>
 scan_expected<std::ptrdiff_t> float_reader<CharT>::parse_value_impl(T& value)
-{
-    auto n = parse_float_value<CharT>({this->m_buffer, m_kind, m_options},
-                                      m_nan_payload_buffer, value);
-    if (SCN_LIKELY(n)) {
-        value = this->setsign(value);
-        return n;
-    }
-
-    if (n.error().code() == scan_error::value_positive_overflow &&
-        m_sign == sign_type::minus_sign) {
-        return detail::unexpected_scan_error(
-            scan_error::value_negative_overflow, n.error().msg());
-    }
-    if (n.error().code() == scan_error::value_positive_underflow &&
-        m_sign == sign_type::minus_sign) {
-        return detail::unexpected_scan_error(
-            scan_error::value_negative_underflow, n.error().msg());
-    }
-    return n;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 #define SCN_DEFINE_FLOAT_READER_TEMPLATE(CharT, FloatT)                     \
     template SCN_PUBLIC auto float_reader<CharT>::parse_value_impl(FloatT&) \
@@ -2034,72 +1067,30 @@ SCN_DEFINE_FLOAT_READER_TEMPLATE(wchar_t, std::bfloat16_t)
 
 namespace {
 uint64_t get_eight_digits_word(const char* input)
-{
-    uint64_t val{};
-    std::memcpy(&val, input, sizeof(uint64_t));
-    if constexpr (SCN_IS_BIG_ENDIAN) {
-        val = byteswap(val);
-    }
-    return val;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 constexpr uint32_t parse_eight_decimal_digits_unrolled_fast(uint64_t word)
-{
-    constexpr uint64_t mask = 0x000000FF000000FF;
-    constexpr uint64_t mul1 = 0x000F424000000064;  // 100 + (1000000ULL << 32)
-    constexpr uint64_t mul2 = 0x0000271000000001;  // 1 + (10000ULL << 32)
-    word -= 0x3030303030303030;
-    word = (word * 10) + (word >> 8);  // val = (val * 2561) >> 8;
-    word = (((word & mask) * mul1) + (((word >> 16) & mask) * mul2)) >> 32;
-    return static_cast<uint32_t>(word);
-}
+{ return {}; }
 
 constexpr bool is_word_made_of_eight_decimal_digits_fast(uint64_t word)
-{
-    return !((((word + 0x4646464646464646) | (word - 0x3030303030303030)) &
-              0x8080808080808080));
-}
+{ return {}; }
 
 void loop_parse_if_eight_decimal_digits(const char*& p,
                                         const char* const end,
                                         uint64_t& val)
-{
-    while (
-        std::distance(p, end) >= 8 &&
-        is_word_made_of_eight_decimal_digits_fast(get_eight_digits_word(p))) {
-        val = val * 100'000'000 + parse_eight_decimal_digits_unrolled_fast(
-                                      get_eight_digits_word(p));
-        p += 8;
-    }
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 const char* parse_decimal_integer_fast_impl(const char* begin,
                                             const char* const end,
                                             uint64_t& val)
-{
-    loop_parse_if_eight_decimal_digits(begin, end, val);
-
-    while (begin != end) {
-        const auto digit = char_to_int(*begin);
-        if (digit >= 10) {
-            break;
-        }
-        val = 10ull * val + static_cast<uint64_t>(digit);
-        ++begin;
-    }
-
-    return begin;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 constexpr size_t maxdigits_u64_table[] = {
     0,  0,  64, 41, 32, 28, 25, 23, 22, 21, 20, 19, 18, 18, 17, 17, 16, 16, 16,
     16, 15, 15, 15, 15, 14, 14, 14, 14, 14, 14, 14, 13, 13, 13, 13, 13, 13};
 
 SCN_FORCE_INLINE constexpr size_t maxdigits_u64(int base)
-{
-    SCN_EXPECT(base >= 2 && base <= 36);
-    return maxdigits_u64_table[static_cast<size_t>(base)];
-}
+{ return {}; }
 
 constexpr uint64_t min_safe_u64_table[] = {0,
                                            0,
@@ -2140,108 +1131,31 @@ constexpr uint64_t min_safe_u64_table[] = {0,
                                            4738381338321616896};
 
 SCN_FORCE_INLINE constexpr uint64_t min_safe_u64(int base)
-{
-    SCN_EXPECT(base >= 2 && base <= 36);
-    return min_safe_u64_table[static_cast<size_t>(base)];
-}
+{ return {}; }
 
 template <typename T>
 constexpr bool check_integer_overflow(uint64_t val,
                                       size_t digits_count,
                                       int base,
                                       bool is_negative)
-{
-    SCN_UNUSED(is_negative);  // not really
-
-    auto max_digits = maxdigits_u64(base);
-    if (digits_count > max_digits) {
-        return true;
-    }
-    if (digits_count == max_digits && val < min_safe_u64(base)) {
-        return true;
-    }
-    if constexpr (!std::is_same_v<T, uint64_t>) {
-        if (val > static_cast<uint64_t>(std::numeric_limits<T>::max()) +
-                      static_cast<uint64_t>(is_negative)) {
-            SCN_UNLIKELY_ATTR
-            return true;
-        }
-    }
-
-    return false;
-}
+{ return {}; }
 
 template <typename T, typename Acc>
 constexpr T store_result(Acc acc, bool is_negative)
-{
-    if (is_negative) {
-        SCN_MSVC_PUSH
-        SCN_MSVC_IGNORE(4146)
-        return static_cast<T>(
-            -std::numeric_limits<T>::max() -
-            static_cast<T>(acc - std::numeric_limits<T>::max()));
-        SCN_MSVC_POP
-    }
-
-    return static_cast<T>(acc);
-}
+{ return {}; }
 
 template <typename T>
 auto parse_decimal_integer_fast(std::string_view input,
                                 T& val,
                                 bool is_negative) -> scan_expected<const char*>
-{
-    static_assert(sizeof(T) <= sizeof(std::uint64_t));
-
-    uint64_t u64val{};
-    auto ptr = parse_decimal_integer_fast_impl(
-        input.data(), input.data() + input.size(), u64val);
-
-    auto digits_count = static_cast<size_t>(ptr - input.data());
-    if (SCN_UNLIKELY(
-            check_integer_overflow<T>(u64val, digits_count, 10, is_negative))) {
-        return detail::unexpected_scan_error(
-            is_negative ? scan_error::value_negative_overflow
-                        : scan_error::value_positive_overflow,
-            "Integer overflow");
-    }
-
-    val = store_result<T>(u64val, is_negative);
-    return ptr;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename CharT, typename T>
 auto parse_regular_integer(std::basic_string_view<CharT> input,
                            T& val,
                            int base,
                            bool is_negative) -> scan_expected<const CharT*>
-{
-    uint64_t u64val{};
-    const CharT* begin = input.data();
-    const CharT* const end = input.data() + input.size();
-
-    while (begin != end) {
-        const auto digit = char_to_int(*begin);
-        if (digit >= base) {
-            break;
-        }
-        u64val =
-            static_cast<uint64_t>(base) * u64val + static_cast<uint64_t>(digit);
-        ++begin;
-    }
-
-    auto digits_count = static_cast<size_t>(begin - input.data());
-    if (SCN_UNLIKELY(check_integer_overflow<T>(u64val, digits_count, base,
-                                               is_negative))) {
-        return detail::unexpected_scan_error(
-            is_negative ? scan_error::value_negative_overflow
-                        : scan_error::value_positive_overflow,
-            "Integer overflow");
-    }
-
-    val = store_result<T>(u64val, is_negative);
-    return begin;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 #if SCN_HAS_INT128
 // int128 is parsed with a different algorithm,
@@ -2253,70 +1167,21 @@ auto parse_int128(std::basic_string_view<CharT> input,
                   T& val,
                   int base,
                   bool is_negative) -> scan_expected<const CharT*>
-{
-    constexpr uint128 uint_max = std::numeric_limits<uint128>::max();
-    constexpr uint128 int_max = uint_max >> 1;
-    constexpr uint128 abs_int_min = int_max + 1;
-
-    SCN_GCC_COMPAT_PUSH
-    SCN_GCC_COMPAT_IGNORE("-Wsign-conversion")
-    auto const [limit_val, max_digit] = [&]() -> std::pair<uint128, uint128> {
-        if constexpr (std::is_same_v<T, int128>) {
-            if (is_negative) {
-                return {abs_int_min / base, abs_int_min % static_cast<T>(base)};
-            }
-            return {int_max / base, int_max % static_cast<T>(base)};
-        }
-        else {
-            return {uint_max / base, uint_max % static_cast<T>(base)};
-        }
-    }();
-
-    const CharT* begin = input.data();
-    const CharT* const end = input.data() + input.size();
-    uint128 acc{};
-
-    while (begin != end) {
-        const auto digit = char_to_int(*begin);
-        if (SCN_UNLIKELY(digit >= base)) {
-            break;
-        }
-        if (acc < limit_val || (acc == limit_val && digit <= max_digit)) {
-            SCN_LIKELY_ATTR
-            acc = acc * static_cast<T>(base) + static_cast<T>(digit);
-        }
-        else {
-            return detail::unexpected_scan_error(
-                is_negative ? scan_error::value_negative_overflow
-                            : scan_error::value_positive_overflow,
-                "Integer overflow");
-        }
-        ++begin;
-    }
-    SCN_GCC_COMPAT_POP
-
-    val = store_result<T>(acc, is_negative);
-    return begin;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename CharT>
 auto parse_regular_integer(std::basic_string_view<CharT> input,
                            int128& val,
                            int base,
                            bool is_negative) -> scan_expected<const CharT*>
-{
-    return parse_int128(input, val, base, is_negative);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename CharT>
 auto parse_regular_integer(std::basic_string_view<CharT> input,
                            uint128& val,
                            int base,
                            bool is_negative) -> scan_expected<const CharT*>
-{
-    SCN_EXPECT(!is_negative);
-    return parse_int128(input, val, base, is_negative);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 #endif
 }  // namespace
 
@@ -2326,96 +1191,11 @@ auto parse_integer_value(std::basic_string_view<CharT> source,
                          sign_type sign,
                          int base)
     -> scan_expected<typename std::basic_string_view<CharT>::iterator>
-{
-    SCN_EXPECT(!source.empty());
-    SCN_EXPECT(std::is_signed_v<T> || sign == sign_type::plus_sign);
-    SCN_EXPECT(sign != sign_type::default_sign);
-    SCN_EXPECT(base > 0);
-
-    if (char_to_int(source[0]) >= base) {
-        SCN_UNLIKELY_ATTR
-        return detail::unexpected_scan_error(scan_error::invalid_scanned_value,
-                                             "Invalid integer value");
-    }
-
-    // Skip leading zeroes
-    auto start = source.data();
-    const auto end = source.data() + source.size();
-    {
-        for (; start != end; ++start) {
-            if (*start != CharT{'0'}) {
-                break;
-            }
-        }
-        if (SCN_UNLIKELY(start == end || char_to_int(*start) >= base)) {
-            value = 0;
-            return ranges::next(source.begin(),
-                                ranges::distance(source.data(), start));
-        }
-    }
-
-    if constexpr (std::is_same_v<CharT, char> &&
-                  sizeof(T) <= sizeof(std::uint64_t)) {
-        if (base == 10) {
-            SCN_TRY(ptr, parse_decimal_integer_fast(
-                             detail::make_string_view_from_pointers(start, end),
-                             value, sign == sign_type::minus_sign));
-            return ranges::next(source.begin(),
-                                ranges::distance(source.data(), ptr));
-        }
-    }
-
-    SCN_TRY(ptr, parse_regular_integer(
-                     detail::make_string_view_from_pointers(start, end), value,
-                     base, sign == sign_type::minus_sign));
-    return ranges::next(source.begin(), ranges::distance(source.data(), ptr));
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename T>
 void parse_integer_value_exhaustive_valid(std::string_view source, T& value)
-{
-    SCN_EXPECT(!source.empty());
-
-    bool negative_sign = false;
-    if constexpr (std::is_signed_v<T>) {
-        if (source.front() == '-') {
-            source = source.substr(1);
-            negative_sign = true;
-        }
-    }
-    SCN_EXPECT(!source.empty());
-    SCN_EXPECT(char_to_int(source.front()) < 10);
-
-    const char* p = source.data();
-    const char* const end = source.data() + source.size();
-
-    uint64_t u64val{};
-    while (std::distance(p, end) >= 8) {
-        SCN_EXPECT(is_word_made_of_eight_decimal_digits_fast(
-            get_eight_digits_word(p)));
-        u64val =
-            u64val * 100'000'000 +
-            parse_eight_decimal_digits_unrolled_fast(get_eight_digits_word(p));
-        p += 8;
-    }
-
-    while (p != end) {
-        const auto digit = char_to_int(*p);
-        SCN_EXPECT(digit < 10);
-        u64val = 10ull * u64val + static_cast<uint64_t>(digit);
-        ++p;
-    }
-    SCN_EXPECT(p == end);
-
-    {
-        auto digits_count = static_cast<size_t>(p - source.data());
-        SCN_UNUSED(digits_count);
-        SCN_EXPECT(check_integer_overflow<T>(u64val, digits_count, 10,
-                                             negative_sign) == false);
-    }
-
-    value = store_result<T>(u64val, negative_sign);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 #define SCN_DEFINE_INTEGER_READER_TEMPLATE(CharT, IntT)                    \
     template SCN_PUBLIC auto parse_integer_value(                          \
@@ -2512,12 +1292,7 @@ namespace {
 template <typename CharT>
 constexpr bool is_simple_single_argument_format_string(
     std::basic_string_view<CharT> format)
-{
-    if (format.size() != 2) {
-        return false;
-    }
-    return format[0] == CharT{'{'} && format[1] == CharT{'}'};
-}
+{ return {}; }
 
 template <typename CharT>
 scan_expected<std::ptrdiff_t> scan_simple_single_argument(
@@ -2525,20 +1300,7 @@ scan_expected<std::ptrdiff_t> scan_simple_single_argument(
     basic_scan_args<detail::default_context<CharT>> args,
     basic_scan_arg<detail::default_context<CharT>> arg,
     detail::locale_ref loc = {})
-{
-    if (SCN_UNLIKELY(!arg)) {
-        return detail::unexpected_scan_error(scan_error::invalid_format_string,
-                                             "Argument #0 not found");
-    }
-
-    auto reader =
-        impl::default_arg_reader<impl::basic_contiguous_scan_context<CharT>>{
-            ranges::subrange<const CharT*>{source.data(),
-                                           source.data() + source.size()},
-            SCN_MOVE(args), loc};
-    SCN_TRY(it, arg.visit(SCN_MOVE(reader)));
-    return ranges::distance(source.data(), it);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename CharT>
 scan_expected<std::ptrdiff_t> scan_simple_single_argument(
@@ -2547,28 +1309,11 @@ scan_expected<std::ptrdiff_t> scan_simple_single_argument(
     basic_scan_args<detail::default_context<CharT>> args,
     basic_scan_arg<detail::default_context<CharT>> arg,
     detail::locale_ref loc = {})
-{
-    if (SCN_UNLIKELY(!arg)) {
-        return detail::unexpected_scan_error(scan_error::invalid_format_string,
-                                             "Argument #0 not found");
-    }
-
-    SCN_EXPECT(source.begin().stores_parent());
-    auto reader = impl::default_arg_reader<detail::default_context<CharT>>{
-        source, SCN_MOVE(args), loc};
-    SCN_TRY(it, arg.visit(SCN_MOVE(reader)));
-    return it.position();
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename Context, typename ID, typename Handler>
 auto get_arg(Context& ctx, ID id, Handler& handler)
-{
-    auto arg = ctx.arg(id);
-    if (SCN_UNLIKELY(!arg)) {
-        handler.on_error("Failed to find argument with ID");
-    }
-    return arg;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 struct auto_id {};
 
@@ -2581,20 +1326,14 @@ public:
                             basic_scan_parse_context<char_type>& parse_ctx,
                             Context& ctx)
         : detail::specs_setter(specs), m_parse_ctx(parse_ctx), m_ctx(ctx)
-    {
-    }
+    { }
 
 private:
     constexpr auto get_arg(auto_id)
-    {
-        return get_arg(m_ctx, m_parse_ctx.next_arg_id(), *this);
-    }
+    { return {}; }
 
     constexpr auto get_arg(std::size_t arg_id)
-    {
-        m_parse_ctx.check_arg_id(arg_id);
-        return get_arg(m_ctx, arg_id, *this);
-    }
+    { return {}; }
 
     basic_scan_parse_context<char_type>& m_parse_ctx;
     Context& m_ctx;
@@ -2602,100 +1341,24 @@ private:
 
 struct format_handler_base {
     format_handler_base(size_t argcount) : args_count(argcount)
-    {
-        if (SCN_UNLIKELY(args_count >= 64)) {
-            visited_args_upper.resize((args_count - 64) / 8);
-        }
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void check_args_exhausted()
-    {
-        {
-            const auto args_count_lower64 = args_count >= 64 ? 64 : args_count;
-            const uint64_t mask = args_count_lower64 == 64
-                                      ? std::numeric_limits<uint64_t>::max()
-                                      : (1ull << args_count_lower64) - 1;
-
-            if (visited_args_lower64 != mask) {
-                return on_error({scan_error::invalid_format_string,
-                                 "Argument list not exhausted"});
-            }
-        }
-
-        if (args_count < 64) {
-            return;
-        }
-
-        auto last_args_count = args_count - 64;
-        for (auto it = visited_args_upper.begin();
-             it != visited_args_upper.end() - 1; ++it) {
-            if (*it != std::numeric_limits<uint8_t>::max()) {
-                return on_error({scan_error::invalid_format_string,
-                                 "Argument list not exhausted"});
-            }
-            last_args_count -= 8;
-        }
-
-        const auto mask = static_cast<uint8_t>(1u << last_args_count) - 1;
-        if (visited_args_upper.back() != mask) {
-            return on_error({scan_error::invalid_format_string,
-                             "Argument list not exhausted"});
-        }
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_error(const char* msg)
-    {
-        SCN_UNLIKELY_ATTR
-        error = detail::unexpected_scan_error(scan_error::invalid_format_string,
-                                              msg);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_error(scan_error err)
-    {
-        error = unexpected(err);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     SCN_NODISCARD scan_expected<void> get_error() const
-    {
-        return error;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     SCN_NODISCARD bool has_arg_been_visited(size_t id)
-    {
-        if (SCN_UNLIKELY(id >= args_count)) {
-            on_error({scan_error::invalid_format_string,
-                      "Argument ID out-of-range"});
-            return false;
-        }
-
-        if (SCN_LIKELY(id < 64)) {
-            return (visited_args_lower64 >> id) & 1ull;
-        }
-
-        id -= 64;
-        return (visited_args_upper[id / 8] >> (id % 8)) & 1ull;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void set_arg_as_visited(size_t id)
-    {
-        if (SCN_UNLIKELY(id >= args_count)) {
-            on_error({scan_error::invalid_format_string,
-                      "Argument ID out-of-range"});
-            return;
-        }
-
-        if (SCN_UNLIKELY(has_arg_been_visited(id))) {
-            on_error({scan_error::invalid_format_string,
-                      "Argument with this ID has already been scanned"});
-        }
-
-        if (SCN_LIKELY(id < 64u)) {
-            visited_args_lower64 |= (1ull << id);
-            return;
-        }
-
-        id -= 64u;
-        visited_args_upper[id / 8u] |= static_cast<uint8_t>(1u << (id % 8u));
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     std::size_t args_count;
     scan_expected<void> error{};
@@ -2712,17 +1375,12 @@ struct simple_context_wrapper {
         basic_scan_args<detail::default_context<CharT>> args,
         detail::locale_ref loc)
         : ctx(source, SCN_MOVE(args), loc)
-    {
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     detail::default_context<CharT>& get()
-    {
-        return ctx;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     detail::default_context<CharT>& get_custom()
-    {
-        return ctx;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     detail::default_context<CharT> ctx;
 };
@@ -2736,30 +1394,12 @@ struct contiguous_context_wrapper {
         basic_scan_args<detail::default_context<CharT>> args,
         detail::locale_ref loc)
         : contiguous_ctx(source, args, loc)
-    {
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     context_type& get()
-    {
-        return contiguous_ctx;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     detail::default_context<CharT>& get_custom()
-    {
-        using iterator = typename detail::basic_scan_buffer<CharT>::iterator;
-        auto begin =
-            iterator{detail::make_string_view_from_pointers<CharT>(
-                         contiguous_ctx.original_begin(), contiguous_ctx.end()),
-                     std::distance(contiguous_ctx.original_begin(),
-                                   contiguous_ctx.begin())};
-        if (!custom_ctx) {
-            custom_ctx.emplace(begin, ranges::default_sentinel,
-                               contiguous_ctx.args(), contiguous_ctx.locale());
-        }
-        else {
-            custom_ctx->advance_to(begin);
-        }
-        return *custom_ctx;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     context_type contiguous_ctx;
     std::optional<detail::default_context<CharT>> custom_ctx{std::nullopt};
@@ -2790,135 +1430,32 @@ struct format_handler : format_handler_base {
         : format_handler_base{argcount},
           parse_ctx{source_tag<Source&&>, format},
           ctx{SCN_FWD(source), SCN_MOVE(args), SCN_MOVE(loc)}
-    {
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_literal_text(const char_type* begin, const char_type* end)
-    {
-        for (; begin != end; ++begin) {
-            auto it = get_ctx().begin();
-            if (impl::is_range_eof(it, get_ctx().end())) {
-                SCN_UNLIKELY_ATTR
-                return on_error(
-                    {scan_error::invalid_literal, "Unexpected end of source"});
-            }
-
-            if (auto [after_space_it, cp, is_space] = impl::is_first_char_space(
-                    detail::make_string_view_from_pointers(begin, end));
-                cp == detail::invalid_code_point) {
-                SCN_UNLIKELY_ATTR
-                return on_error({scan_error::invalid_format_string,
-                                 "Invalid encoding in format string"});
-            }
-            else if (is_space) {
-                // Skip all whitespace in input
-                get_ctx().advance_to(
-                    impl::read_while_classic_space(get_ctx().range()));
-                // And, skip all whitespace in the format string
-                auto begin_it = impl::read_while_classic_space(
-                    detail::make_string_view_from_pointers(
-                        detail::to_address(after_space_it),
-                        detail::to_address(end)));
-                // (-1 because of the for loop ++begin)
-                begin = detail::to_address(begin_it) - 1;
-                continue;
-            }
-
-            if (*it != *begin) {
-                SCN_UNLIKELY_ATTR
-                return on_error({scan_error::invalid_literal,
-                                 "Unexpected literal character in source"});
-            }
-            get_ctx().advance_to(ranges::next(it));
-        }
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     constexpr std::size_t on_arg_id()
-    {
-        return parse_ctx.next_arg_id();
-    }
+    { return {}; }
     constexpr std::size_t on_arg_id(std::size_t id)
-    {
-        parse_ctx.check_arg_id(id);
-        return id;
-    }
+    { return {}; }
 
     template <typename Visitor>
     void on_visit_scan_arg(Visitor&& visitor, arg_type arg)
-    {
-        if (!get_error() || !arg) {
-            SCN_UNLIKELY_ATTR
-            return;
-        }
-
-        auto r = arg.visit(SCN_FWD(visitor));
-        if (SCN_UNLIKELY(!r)) {
-            on_error(r.error());
-        }
-        else {
-            get_ctx().advance_to(*r);
-        }
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_replacement_field(std::size_t arg_id, const char_type*)
-    {
-        auto arg = get_arg(get_ctx(), arg_id, *this);
-        set_arg_as_visited(arg_id);
-
-        on_visit_scan_arg(
-            impl::default_arg_reader<context_type>{
-                get_ctx().range(), get_ctx().args(), get_ctx().locale()},
-            arg);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     const char_type* on_format_specs(std::size_t arg_id,
                                      const char_type* begin,
                                      const char_type* end)
-    {
-        auto arg = get_arg(get_ctx(), arg_id, *this);
-        set_arg_as_visited(arg_id);
-
-        if (detail::get_arg_type(arg) == detail::arg_type::custom_type) {
-            parse_ctx.advance_to(begin);
-            on_visit_scan_arg(
-                impl::custom_reader<detail::default_context<char_type>>{
-                    parse_ctx, get_custom_ctx()},
-                arg);
-            return parse_ctx.begin();
-        }
-
-        auto specs = detail::format_specs{};
-        detail::specs_checker<specs_handler<context_type>> handler{
-            specs_handler<context_type>{specs, parse_ctx, get_ctx()},
-            detail::get_arg_type(arg)};
-
-        begin = detail::parse_format_specs(begin, end, handler);
-        if (begin == end || *begin != char_type{'}'}) {
-            SCN_UNLIKELY_ATTR
-            on_error({scan_error::invalid_format_string,
-                      "Missing '}' in format string"});
-            return parse_ctx.begin();
-        }
-        if (SCN_UNLIKELY(!handler.get_error())) {
-            return parse_ctx.begin();
-        }
-        parse_ctx.advance_to(begin);
-
-        on_visit_scan_arg(
-            impl::arg_reader<context_type>{get_ctx().range(), specs,
-                                           get_ctx().locale()},
-            arg);
-        return parse_ctx.begin();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     context_type& get_ctx()
-    {
-        return ctx.get();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     auto& get_custom_ctx()
-    {
-        return ctx.get_custom();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     parse_context_type parse_ctx;
     context_wrapper_type ctx;
@@ -2928,14 +1465,7 @@ template <typename CharT, typename Handler>
 scan_expected<std::ptrdiff_t> vscan_parse_format_string(
     std::basic_string_view<CharT> format,
     Handler& handler)
-{
-    const auto beg = handler.get_ctx().begin();
-    detail::parse_format_string<false>(format, handler);
-    if (auto err = handler.get_error(); SCN_UNLIKELY(!err)) {
-        return unexpected(err.error());
-    }
-    return ranges::distance(beg, handler.get_ctx().begin());
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename CharT>
 scan_expected<std::ptrdiff_t> vscan_internal(
@@ -2943,19 +1473,7 @@ scan_expected<std::ptrdiff_t> vscan_internal(
     std::basic_string_view<CharT> format,
     basic_scan_args<detail::default_context<CharT>> args,
     detail::locale_ref loc = {})
-{
-    const auto argcount = args.size();
-    if (is_simple_single_argument_format_string(format) && argcount == 1) {
-        auto arg = args.get(0);
-        return scan_simple_single_argument(source, SCN_MOVE(args), arg);
-    }
-
-    auto handler = format_handler<true, CharT>{
-        ranges::subrange<const CharT*>{source.data(),
-                                       source.data() + source.size()},
-        format, SCN_MOVE(args), SCN_MOVE(loc), argcount};
-    return vscan_parse_format_string(format, handler);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename CharT>
 scan_expected<std::ptrdiff_t> vscan_internal(
@@ -2964,127 +1482,58 @@ scan_expected<std::ptrdiff_t> vscan_internal(
     std::basic_string_view<CharT> format,
     basic_scan_args<detail::default_context<CharT>> args,
     detail::locale_ref loc = {})
-{
-    if (!source.begin().stores_parent()) {
-        return vscan_internal(source.begin().contiguous_segment(), format, args,
-                              loc);
-    }
-
-    auto& buffer = *source.begin().parent();
-    if (auto e = buffer.get_source_error(); SCN_UNLIKELY(!e)) {
-        return unexpected(e.error());
-    }
-
-    const auto begin_position = source.begin().position();
-    const auto end_position = [&]() {
-        const auto argcount = args.size();
-        if (is_simple_single_argument_format_string(format) && argcount == 1) {
-            auto arg = args.get(0);
-            return scan_simple_single_argument(source, SCN_MOVE(args), arg);
-        }
-
-        auto handler = format_handler<false, CharT>{
-            source, format, SCN_MOVE(args), loc, argcount};
-        return vscan_parse_format_string(format, handler);
-    }();
-
-    if (SCN_LIKELY(end_position)) {
-        if (SCN_UNLIKELY(!buffer.sync(*end_position))) {
-            return detail::unexpected_scan_error(
-                scan_error::invalid_source_state,
-                "Failed to sync with underlying source");
-        }
-    }
-    else {
-        if (SCN_UNLIKELY(!buffer.sync(begin_position))) {
-            return detail::unexpected_scan_error(
-                scan_error::invalid_source_state,
-                "Failed to sync with underlying source");
-        }
-    }
-
-    if (auto e = buffer.get_source_error(); SCN_UNLIKELY(!e)) {
-        return unexpected(e.error());
-    }
-
-    return end_position;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename Source, typename CharT>
 scan_expected<std::ptrdiff_t> vscan_value_internal(
     Source&& source,
     basic_scan_arg<detail::default_context<CharT>> arg)
-{
-    return scan_simple_single_argument(SCN_FWD(source), {}, arg);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 }  // namespace
 
 namespace detail {
 template <typename T>
 auto scan_int_impl(std::string_view source, T& value, int base)
     -> scan_expected<std::string_view::iterator>
-{
-    SCN_TRY(beg, impl::skip_classic_whitespace(source).transform_error(
-                     impl::make_eof_scan_error));
-    auto reader = impl::reader_impl_for_int<char>{};
-    return reader.read_default_with_base(ranges::subrange{beg, source.end()},
-                                         value, base);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename T>
 auto scan_int_exhaustive_valid_impl(std::string_view source) -> T
-{
-    T value{};
-    impl::parse_integer_value_exhaustive_valid(source, value);
-    return value;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 }  // namespace detail
 
 SCN_PUBLIC vscan_result<stdin_tag_t> vinput(std::string_view format,
                                             scan_args args)
-{
-    return detail::vscan_generic(stdin_tag, format, SCN_MOVE(args));
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename Locale, typename>
 SCN_PUBLIC vscan_result<stdin_tag_t> vinput(const Locale& loc,
                                             std::string_view format,
                                             scan_args args)
-{
-    return detail::vscan_localized_generic(loc, stdin_tag, format,
-                                           SCN_MOVE(args));
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 namespace detail {
 
 SCN_PUBLIC scan_expected<std::ptrdiff_t> vscan_impl(std::string_view source,
                                                     std::string_view format,
                                                     scan_args args)
-{
-    return vscan_internal(source, format, args);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 SCN_PUBLIC scan_expected<std::ptrdiff_t> vscan_impl(
     scan_buffer::range_type source,
     std::string_view format,
     scan_args args)
-{
-    return vscan_internal(source, format, args);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 SCN_PUBLIC scan_expected<std::ptrdiff_t> vscan_impl(std::wstring_view source,
                                                     std::wstring_view format,
                                                     wscan_args args)
-{
-    return vscan_internal(source, format, args);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 SCN_PUBLIC scan_expected<std::ptrdiff_t> vscan_impl(
     wscan_buffer::range_type source,
     std::wstring_view format,
     wscan_args args)
-{
-    return vscan_internal(source, format, args);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 #if !SCN_DISABLE_LOCALE
 template <typename Locale>
@@ -3092,36 +1541,28 @@ scan_expected<std::ptrdiff_t> vscan_localized_impl(const Locale& loc,
                                                    std::string_view source,
                                                    std::string_view format,
                                                    scan_args args)
-{
-    return vscan_internal(source, format, args, detail::locale_ref{loc});
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 template <typename Locale>
 scan_expected<std::ptrdiff_t> vscan_localized_impl(
     const Locale& loc,
     scan_buffer::range_type source,
     std::string_view format,
     scan_args args)
-{
-    return vscan_internal(source, format, args, detail::locale_ref{loc});
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename Locale>
 scan_expected<std::ptrdiff_t> vscan_localized_impl(const Locale& loc,
                                                    std::wstring_view source,
                                                    std::wstring_view format,
                                                    wscan_args args)
-{
-    return vscan_internal(source, format, args, detail::locale_ref{loc});
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 template <typename Locale>
 scan_expected<std::ptrdiff_t> vscan_localized_impl(
     const Locale& loc,
     wscan_buffer::range_type source,
     std::wstring_view format,
     wscan_args args)
-{
-    return vscan_internal(source, format, args, detail::locale_ref{loc});
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template SCN_PUBLIC auto vscan_localized_impl<std::locale>(const std::locale&,
                                                            std::string_view,
@@ -3148,28 +1589,20 @@ template SCN_PUBLIC auto vscan_localized_impl<std::locale>(
 SCN_PUBLIC scan_expected<std::ptrdiff_t> vscan_value_impl(
     std::string_view source,
     basic_scan_arg<scan_context> arg)
-{
-    return vscan_value_internal(source, arg);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 SCN_PUBLIC scan_expected<std::ptrdiff_t> vscan_value_impl(
     scan_buffer::range_type source,
     basic_scan_arg<scan_context> arg)
-{
-    return vscan_value_internal(source, arg);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 SCN_PUBLIC scan_expected<std::ptrdiff_t> vscan_value_impl(
     std::wstring_view source,
     basic_scan_arg<wscan_context> arg)
-{
-    return vscan_value_internal(source, arg);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 SCN_PUBLIC scan_expected<std::ptrdiff_t> vscan_value_impl(
     wscan_buffer::range_type source,
     basic_scan_arg<wscan_context> arg)
-{
-    return vscan_value_internal(source, arg);
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 #if !SCN_DISABLE_TYPE_SCHAR
 template SCN_PUBLIC auto scan_int_impl(std::string_view, signed char&, int)
@@ -3261,257 +1694,116 @@ template <typename T>
 struct unreachable_datetime_setter {
     template <typename Handler>
     static void set_subsec(Handler&, T&, setter_state&, double)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename Handler>
     static void set_sec(Handler&, T&, setter_state&, int)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_min(Handler&, T&, setter_state&, int)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_hour24(Handler&, T&, setter_state&, int)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_hour12(Handler&, T&, setter_state&, int)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_mday(Handler&, T&, setter_state&, int)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_mon(Handler&, T&, setter_state&, int)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_full_year(Handler&, T&, setter_state&, int)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_century(Handler&, T&, setter_state&, int)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_short_year(Handler&, T&, setter_state&, int)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_wday(Handler&, T&, setter_state&, int)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_yday(Handler&, T&, setter_state&, int)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename Handler>
     static void set_tz_offset(Handler&, T&, setter_state&, std::chrono::minutes)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename Handler>
     static void set_tz_name(Handler&, T&, setter_state&, const std::string&)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     static void handle_am_pm(T&, setter_state&)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     static void handle_short_year_and_century(T&, setter_state&)
-    {
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 template <>
 struct datetime_setter<std::tm> {
     template <typename Handler>
     static void set_subsec(Handler& h, std::tm&, setter_state&, double)
-    {
-        h.set_error({scan_error::invalid_format_string,
-                     "Subsecond precision not supported with std::tm"});
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename Handler>
     static void set_sec(Handler& h, std::tm& t, setter_state& st, int s)
-    {
-        if (SCN_UNLIKELY(s < 0 || s > 60)) {
-            return h.set_error({scan_error::invalid_scanned_value,
-                                "Invalid value for tm_sec"});
-        }
-        t.tm_sec = s;
-        st.set_sec(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_min(Handler& h, std::tm& t, setter_state& st, int m)
-    {
-        if (SCN_UNLIKELY(m < 0 || m > 59)) {
-            return h.set_error({scan_error::invalid_scanned_value,
-                                "Invalid value for tm_min"});
-        }
-        t.tm_min = m;
-        st.set_min(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_hour24(Handler& hdl, std::tm& t, setter_state& st, int h)
-    {
-        if (SCN_UNLIKELY(h < 0 || h > 23)) {
-            return hdl.set_error({scan_error::invalid_scanned_value,
-                                  "Invalid value for tm_hour"});
-        }
-        t.tm_hour = h;
-        st.set_hour24(hdl);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_hour12(Handler& hdl, std::tm& t, setter_state& st, int h)
-    {
-        if (SCN_UNLIKELY(h < 1 || h > 12)) {
-            return hdl.set_error({scan_error::invalid_scanned_value,
-                                  "Invalid value for 12-hour tm_hour"});
-        }
-        t.tm_hour = h;
-        st.set_hour12(hdl);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_mday(Handler& h, std::tm& t, setter_state& st, int d)
-    {
-        if (SCN_UNLIKELY(d < 1 || d > 31)) {
-            return h.set_error({scan_error::invalid_scanned_value,
-                                "Invalid value for tm_mday"});
-        }
-        t.tm_mday = d;
-        st.set_mday(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_mon(Handler& h, std::tm& t, setter_state& st, int m)
-    {
-        if (SCN_UNLIKELY(m < 1 || m > 12)) {
-            return h.set_error({scan_error::invalid_scanned_value,
-                                "Invalid value for tm_mon"});
-        }
-        t.tm_mon = m - 1;
-        st.set_mon(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_full_year(Handler& h, std::tm& t, setter_state& st, int y)
-    {
-        if (SCN_UNLIKELY(y < std::numeric_limits<int>::min() + 1900)) {
-            return h.set_error({scan_error::invalid_scanned_value,
-                                "Invalid value for tm_year"});
-        }
-        t.tm_year = y - 1900;
-        st.set_full_year(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_century(Handler& h, std::tm&, setter_state& st, int c)
-    {
-        // TODO: range check
-        st.century_value = static_cast<unsigned char>(c);
-        st.set_century(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_short_year(Handler& h, std::tm&, setter_state& st, int y)
-    {
-        if (SCN_UNLIKELY(y < 0 || y > 99)) {
-            return h.set_error({scan_error::invalid_scanned_value,
-                                "Invalid value for tm_year"});
-        }
-        st.short_year_value = static_cast<unsigned char>(y);
-        st.set_short_year(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_wday(Handler& h, std::tm& t, setter_state& st, int d)
-    {
-        if (SCN_UNLIKELY(d < 0 || d > 6)) {
-            return h.set_error({scan_error::invalid_scanned_value,
-                                "Invalid value for tm_wday"});
-        }
-        t.tm_wday = d;
-        st.set_wday(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_yday(Handler& h, std::tm& t, setter_state& st, int d)
-    {
-        if (SCN_UNLIKELY(d < 0 || d > 365)) {
-            return h.set_error({scan_error::invalid_scanned_value,
-                                "Invalid value for tm_yday"});
-        }
-        t.tm_yday = d;
-        st.set_yday(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename Handler>
     static void set_tz_offset(Handler& h,
                               std::tm& t,
                               setter_state&,
                               std::chrono::minutes o)
-    {
-        if constexpr (mp_valid<has_tm_gmtoff_predicate, std::tm>::value) {
-            assign_gmtoff(t,
-                          std::chrono::duration_cast<std::chrono::seconds>(o));
-        }
-        else {
-            return h.set_error(
-                {scan_error::invalid_format_string, "tm_gmtoff not supported"});
-        }
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename Handler>
     static void set_tz_name(Handler& h,
                             std::tm&,
                             setter_state&,
                             const std::string&)
-    {
-        return h.set_error(
-            {scan_error::invalid_format_string, "tm_zone not supported"});
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     static void handle_am_pm(std::tm& t, setter_state& st)
-    {
-        return st.handle_am_pm(t.tm_hour);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     static void handle_short_year_and_century(std::tm& t, setter_state& st)
-    {
-        st.handle_short_year_and_century(t.tm_year, 1900);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 template <>
@@ -3521,185 +1813,94 @@ struct datetime_setter<datetime_components> {
                            datetime_components& t,
                            setter_state& st,
                            double s)
-    {
-        assert(s >= 0.0 && s < 1.0);
-        t.subsec = s;
-        st.set_subsec(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_sec(Handler& h,
                         datetime_components& t,
                         setter_state& st,
                         int s)
-    {
-        if (SCN_UNLIKELY(s < 0 || s > 60)) {
-            return h.set_error({scan_error::invalid_scanned_value,
-                                "Invalid value for seconds"});
-        }
-        t.sec = s;
-        st.set_sec(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_min(Handler& h,
                         datetime_components& t,
                         setter_state& st,
                         int m)
-    {
-        if (SCN_UNLIKELY(m < 0 || m > 59)) {
-            return h.set_error({scan_error::invalid_scanned_value,
-                                "Invalid value for minutes"});
-        }
-        t.min = m;
-        st.set_min(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_hour24(Handler& hdl,
                            datetime_components& t,
                            setter_state& st,
                            int h)
-    {
-        if (SCN_UNLIKELY(h < 0 || h > 23)) {
-            return hdl.set_error(
-                {scan_error::invalid_scanned_value, "Invalid value for hours"});
-        }
-        t.hour = h;
-        st.set_hour24(hdl);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_hour12(Handler& hdl,
                            datetime_components& t,
                            setter_state& st,
                            int h)
-    {
-        if (SCN_UNLIKELY(h < 1 || h > 12)) {
-            return hdl.set_error({scan_error::invalid_scanned_value,
-                                  "Invalid value for hours (12-hour clock)"});
-        }
-        t.hour = h;
-        st.set_hour12(hdl);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_mday(Handler& h,
                          datetime_components& t,
                          setter_state& st,
                          int d)
-    {
-        if (SCN_UNLIKELY(d < 1 || d > 31)) {
-            return h.set_error(
-                {scan_error::invalid_scanned_value, "Invalid value for mday"});
-        }
-        t.mday = d;
-        st.set_mday(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_mon(Handler& h,
                         datetime_components& t,
                         setter_state& st,
                         int m)
-    {
-        if (SCN_UNLIKELY(m < 1 || m > 12)) {
-            return h.set_error(
-                {scan_error::invalid_scanned_value, "Invalid value for mon"});
-        }
-        t.mon = month{static_cast<unsigned>(m)};
-        st.set_mon(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_full_year(Handler& h,
                               datetime_components& t,
                               setter_state& st,
                               int y)
-    {
-        t.year = y;
-        st.set_full_year(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_century(Handler& h,
                             datetime_components& t,
                             setter_state& st,
                             int c)
-    {
-        if (!t.year) {
-            t.year = c * 100;
-        }
-        else {
-            t.year = *t.year + c * 100;
-        }
-        st.set_century(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_short_year(Handler& h,
                                datetime_components& t,
                                setter_state& st,
                                int y)
-    {
-        if (!t.year) {
-            t.year = y;
-        }
-        else {
-            t.year = *t.year + y;
-        }
-        st.set_short_year(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_wday(Handler& h,
                          datetime_components& t,
                          setter_state& st,
                          int d)
-    {
-        if (SCN_UNLIKELY(d < 0 || d > 6)) {
-            return h.set_error(
-                {scan_error::invalid_scanned_value, "Invalid value for wday"});
-        }
-        t.wday = weekday{static_cast<unsigned>(d)};
-        st.set_wday(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_yday(Handler& h,
                          datetime_components& t,
                          setter_state& st,
                          int d)
-    {
-        if (SCN_UNLIKELY(d < 0 || d > 6)) {
-            return h.set_error(
-                {scan_error::invalid_scanned_value, "Invalid value for yday"});
-        }
-        t.yday = d;
-        st.set_yday(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename Handler>
     static void set_tz_offset(Handler& h,
                               datetime_components& t,
                               setter_state& st,
                               std::chrono::minutes o)
-    {
-        t.tz_offset = o;
-        return st.set_tzoff(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename Handler>
     static void set_tz_name(Handler& h,
                             datetime_components& t,
                             setter_state& st,
                             std::string n)
-    {
-        t.tz_name = std::move(n);
-        return st.set_tzname(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     static void handle_am_pm(datetime_components& t, setter_state& st)
-    {
-        assert(t.hour);
-        st.handle_am_pm(*t.hour);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     static void handle_short_year_and_century(datetime_components& t,
                                               setter_state& st)
-    {
-        assert(t.year);
-        st.handle_short_year_and_century(*t.year, 0);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 template <>
@@ -3709,115 +1910,59 @@ struct datetime_setter<tm_with_tz> : datetime_setter<std::tm> {
                               tm_with_tz& t,
                               setter_state& st,
                               std::chrono::minutes o)
-    {
-        if constexpr (mp_valid<has_tm_gmtoff_predicate, std::tm>::value) {
-            t.tz_offset = o;
-            return datetime_setter<std::tm>::set_tz_offset(h, t, st, o);
-        }
-        else {
-            t.tz_offset = o;
-            return st.set_tzoff(h);
-        }
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename Handler>
     static void set_tz_name(Handler& h,
                             tm_with_tz& t,
                             setter_state& st,
                             std::string n)
-    {
-        t.tz_name = std::move(n);
-        return st.set_tzname(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 template <>
 struct datetime_setter<weekday> : unreachable_datetime_setter<weekday> {
     template <typename Handler>
     static void set_wday(Handler& h, weekday& t, setter_state& st, int d)
-    {
-        if (SCN_UNLIKELY(d < 0 || d > 6)) {
-            return h.set_error(
-                {scan_error::invalid_scanned_value, "Invalid value for wday"});
-        }
-        t = weekday{static_cast<unsigned>(d)};
-        st.set_wday(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 template <>
 struct datetime_setter<day> : unreachable_datetime_setter<day> {
     template <typename Handler>
     static void set_mday(Handler& h, day& t, setter_state& st, int d)
-    {
-        if (SCN_UNLIKELY(d < 1 || d > 31)) {
-            return h.set_error(
-                {scan_error::invalid_scanned_value, "Invalid value for mday"});
-        }
-        t = day{static_cast<unsigned>(d)};
-        st.set_mday(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 template <>
 struct datetime_setter<month> : unreachable_datetime_setter<month> {
     template <typename Handler>
     static void set_mon(Handler& h, month& t, setter_state& st, int m)
-    {
-        if (SCN_UNLIKELY(m < 1 || m > 31)) {
-            return h.set_error(
-                {scan_error::invalid_scanned_value, "Invalid value for month"});
-        }
-        t = month{static_cast<unsigned>(m)};
-        st.set_mon(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 template <>
 struct datetime_setter<year> : unreachable_datetime_setter<year> {
     template <typename Handler>
     static void set_full_year(Handler& h, year& t, setter_state& st, int y)
-    {
-        t = year{y};
-        st.set_full_year(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_century(Handler& h, year& t, setter_state& st, int c)
-    {
-        t = year{static_cast<int>(t) + c * 100};
-        st.set_century(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_short_year(Handler& h, year& t, setter_state& st, int y)
-    {
-        t = year{static_cast<int>(t) + y};
-        st.set_short_year(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 template <>
 struct datetime_setter<month_day> : unreachable_datetime_setter<month_day> {
     template <typename Handler>
     static void set_mon(Handler& h, month_day& t, setter_state& st, int m)
-    {
-        if (SCN_UNLIKELY(m < 1 || m > 31)) {
-            return h.set_error(
-                {scan_error::invalid_scanned_value, "Invalid value for month"});
-        }
-        t = month_day{month{static_cast<unsigned>(m)}, t.day()};
-        st.set_mon(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename Handler>
     static void set_mday(Handler& h, month_day& t, setter_state& st, int d)
-    {
-        if (SCN_UNLIKELY(d < 1 || d > 31)) {
-            return h.set_error(
-                {scan_error::invalid_scanned_value, "Invalid value for mday"});
-        }
-        t = month_day{t.month(), day{static_cast<unsigned>(d)}};
-        st.set_mday(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 template <>
@@ -3827,35 +1972,19 @@ struct datetime_setter<year_month> : unreachable_datetime_setter<year_month> {
                               year_month& t,
                               setter_state& st,
                               int y)
-    {
-        t = year_month{year{y}, t.month()};
-        st.set_full_year(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_century(Handler& h, year_month& t, setter_state& st, int c)
-    {
-        t = year_month{year{static_cast<int>(t.year()) + c * 100}, t.month()};
-        st.set_century(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_short_year(Handler& h,
                                year_month& t,
                                setter_state& st,
                                int y)
-    {
-        t = year_month{year{static_cast<int>(t.year()) + y}, t.month()};
-        st.set_short_year(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_mon(Handler& h, year_month& t, setter_state& st, int m)
-    {
-        if (SCN_UNLIKELY(m < 1 || m > 31)) {
-            return h.set_error(
-                {scan_error::invalid_scanned_value, "Invalid value for month"});
-        }
-        t = year_month{t.year(), month{static_cast<unsigned>(m)}};
-        st.set_mon(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 template <>
@@ -3866,50 +1995,25 @@ struct datetime_setter<year_month_day>
                               year_month_day& t,
                               setter_state& st,
                               int y)
-    {
-        t = year_month_day{year{y}, t.month(), t.day()};
-        st.set_full_year(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_century(Handler& h,
                             year_month_day& t,
                             setter_state& st,
                             int c)
-    {
-        t = year_month_day{year{static_cast<int>(t.year()) + c * 100},
-                           t.month(), t.day()};
-        st.set_century(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_short_year(Handler& h,
                                year_month_day& t,
                                setter_state& st,
                                int y)
-    {
-        t = year_month_day{year{static_cast<int>(t.year()) + y}, t.month(),
-                           t.day()};
-        st.set_short_year(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_mon(Handler& h, year_month_day& t, setter_state& st, int m)
-    {
-        if (SCN_UNLIKELY(m < 1 || m > 31)) {
-            return h.set_error(
-                {scan_error::invalid_scanned_value, "Invalid value for month"});
-        }
-        t = year_month_day{t.year(), month{static_cast<unsigned>(m)}, t.day()};
-        st.set_mon(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     template <typename Handler>
     static void set_mday(Handler& h, year_month_day& t, setter_state& st, int d)
-    {
-        if (SCN_UNLIKELY(d < 1 || d > 31)) {
-            return h.set_error(
-                {scan_error::invalid_scanned_value, "Invalid value for mday"});
-        }
-        t = year_month_day{t.year(), t.month(), day{static_cast<unsigned>(d)}};
-        st.set_mday(h);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 };
 
 template <typename T, typename Range, typename CharT>
@@ -3924,789 +2028,126 @@ public:
           m_begin(ranges::begin(m_range)),
           m_tm(t),
           m_loc(loc)
-    {
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_text(const CharT* beg, const CharT* end)
-    {
-        while (beg != end) {
-            if (m_begin == ranges::end(m_range)) {
-                return set_error({scan_error::end_of_input, "EOF"});
-            }
-            if (*beg != *m_begin) {
-                return on_error("Invalid literal character");
-            }
-            ++beg;
-            ++m_begin;
-        }
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_whitespace()
-    {
-        if (auto res = internal_skip_classic_whitespace(
-                ranges::subrange{m_begin, ranges::end(m_range)}, true);
-            res) {
-            m_begin = SCN_MOVE(*res);
-        }
-        else {
-            set_error(res.error());
-        }
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_localized()
-    {
-        m_st.localized = true;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_full_year(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized && sys != numeric_system::standard) {
-            if (auto t = read_localized("%EY", L"%EY")) {
-                setter::set_full_year(*this, m_tm, m_st, t->tm_year + 1900);
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-
-        int yr = read_classic_unsigned_integer(4, 4);
-        setter::set_full_year(*this, m_tm, m_st, yr);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_short_year(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized && sys != numeric_system::standard) {
-            if (auto t = read_localized("%Ey", L"%Ey")) {
-                setter::set_short_year(*this, m_tm, m_st,
-                                       (t->tm_year + 1900) % 100);
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-
-        int yr = read_classic_unsigned_integer(2, 2);
-        setter::set_short_year(*this, m_tm, m_st, yr);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_century(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized && sys != numeric_system::standard) {
-            if (auto t = read_localized("%EC", L"%EC")) {
-                setter::set_century(*this, m_tm, m_st,
-                                    (t->tm_year + 1900) / 100);
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-
-        int c = read_classic_unsigned_integer(2, 2);
-        setter::set_century(*this, m_tm, m_st, c);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_iso_week_based_year()
-    {
-        unimplemented();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_iso_week_based_short_year()
-    {
-        unimplemented();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_loc_offset_year()
-    {
-        unimplemented();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_month_name()
-    {
-#if !SCN_DISABLE_FAST_FLOAT
-        if (m_st.localized) {
-            if (auto t = read_localized("%b", L"%b")) {
-                setter::set_mon(*this, m_tm, m_st, t->tm_mon + 1);
-            }
-            return;
-        }
-#endif
-
-        std::array<std::pair<std::string_view, int>, 12> long_mapping = {{
-            {"January", 1},
-            {"February", 2},
-            {"March", 3},
-            {"April", 4},
-            {"May", 5},
-            {"June", 6},
-            {"July", 7},
-            {"August", 8},
-            {"September", 9},
-            {"October", 10},
-            {"November", 11},
-            {"December", 12},
-        }};
-        if (auto m = try_one_of_str_nocase(long_mapping)) {
-            return setter::set_mon(*this, m_tm, m_st, *m);
-        }
-        std::array<std::pair<std::string_view, int>, 11> short_mapping = {{
-            {"Jan", 1},
-            {"Feb", 2},
-            {"Mar", 3},
-            {"Apr", 4},
-            {"Jun", 6},
-            {"Jul", 7},
-            {"Aug", 8},
-            {"Sep", 9},
-            {"Oct", 10},
-            {"Nov", 11},
-            {"Dec", 12},
-        }};
-        if (auto m = try_one_of_str_nocase(short_mapping)) {
-            return setter::set_mon(*this, m_tm, m_st, *m);
-        }
-        set_error({scan_error::invalid_scanned_value, "Invalid month name"});
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_dec_month(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized && sys != numeric_system::standard) {
-            if (auto t = read_localized("%Om", L"%Om")) {
-                setter::set_mon(*this, m_tm, m_st, t->tm_mon + 1);
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-
-        int mon = read_classic_unsigned_integer(1, 2);
-        setter::set_mon(*this, m_tm, m_st, mon);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_dec0_week_of_year(numeric_system = numeric_system::standard)
-    {
-        unimplemented();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_dec1_week_of_year()
-    {
-        unimplemented();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_iso_week_of_year()
-    {
-        unimplemented();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_day_of_year()
-    {
-        int yday = read_classic_unsigned_integer(1, 3);
-        setter::set_yday(*this, m_tm, m_st, yday - 1);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_day_of_month(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized && sys != numeric_system::standard) {
-            if (auto t = read_localized("%Od", L"%Od")) {
-                setter::set_mday(*this, m_tm, m_st, t->tm_mday);
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-
-        int mday = read_classic_unsigned_integer(1, 2);
-        setter::set_mday(*this, m_tm, m_st, mday);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_weekday_name()
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized) {
-            if (auto t = read_localized("%a", L"%a")) {
-                setter::set_wday(*this, m_tm, m_st, t->tm_wday);
-            }
-            return;
-        }
-#endif
-
-        std::array<std::pair<std::string_view, int>, 7> long_mapping = {{
-            {"Sunday", 0},
-            {"Monday", 1},
-            {"Tuesday", 2},
-            {"Wednesday", 3},
-            {"Thursday", 4},
-            {"Friday", 5},
-            {"Saturday", 6},
-        }};
-        if (auto d = try_one_of_str_nocase(long_mapping)) {
-            return setter::set_wday(*this, m_tm, m_st, *d);
-        }
-        std::array<std::pair<std::string_view, int>, 7> short_mapping = {{
-            {"Sun", 0},
-            {"Mon", 1},
-            {"Tue", 2},
-            {"Wed", 3},
-            {"Thu", 4},
-            {"Fri", 5},
-            {"Sat", 6},
-        }};
-        if (auto d = try_one_of_str_nocase(short_mapping)) {
-            return setter::set_wday(*this, m_tm, m_st, *d);
-        }
-        return set_error(
-            {scan_error::invalid_scanned_value, "Invalid weekday name"});
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_dec0_weekday(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized && sys != numeric_system::standard) {
-            if (auto t = read_localized("%Ow", L"%Ow")) {
-                setter::set_wday(*this, m_tm, m_st, t->tm_wday);
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-
-        int wday = read_classic_unsigned_integer(1, 1);
-        setter::set_wday(*this, m_tm, m_st, wday);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_dec1_weekday(numeric_system sys = numeric_system::standard)
-    {
-        auto adjust_wday = [](int d) {
-            if (d == 0) {
-                return 6;
-            }
-            return d - 1;
-        };
-
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized && sys != numeric_system::standard) {
-            if (auto t = read_localized("%Ow", L"%Ow")) {
-                setter::set_wday(*this, m_tm, m_st, adjust_wday(t->tm_wday));
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-
-        int wday = read_classic_unsigned_integer(1, 1);
-        setter::set_wday(*this, m_tm, m_st, adjust_wday(wday));
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_24_hour(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized && sys != numeric_system::standard) {
-            if (auto t = read_localized("%OH", L"%OH")) {
-                setter::set_hour24(*this, m_tm, m_st, t->tm_hour);
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-
-        int hr = read_classic_unsigned_integer(1, 2);
-        setter::set_hour24(*this, m_tm, m_st, hr);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_12_hour(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized && sys != numeric_system::standard) {
-            if (auto t = read_localized("%OI", L"%OI")) {
-                setter::set_hour12(*this, m_tm, m_st, t->tm_hour);
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-
-        int hr = read_classic_unsigned_integer(1, 2);
-        setter::set_hour12(*this, m_tm, m_st, hr);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_minute(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized && sys != numeric_system::standard) {
-            if (auto t = read_localized("%OM", L"%OM")) {
-                setter::set_min(*this, m_tm, m_st, t->tm_min);
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-
-        int min = read_classic_unsigned_integer(1, 2);
-        setter::set_min(*this, m_tm, m_st, min);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_second(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized && sys != numeric_system::standard) {
-            if (auto t = read_localized("%OS", L"%OS")) {
-                setter::set_sec(*this, m_tm, m_st, t->tm_sec);
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-
-        int sec = read_classic_unsigned_integer(1, 2);
-        setter::set_sec(*this, m_tm, m_st, sec);
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_subsecond(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_TYPE_STRING && !SCN_DISABLE_TYPE_DOUBLE
-        int whole = read_classic_unsigned_integer(1, 2);
-        setter::set_sec(*this, m_tm, m_st, whole);
-
-        if (!m_st.localized || sys == numeric_system::standard) {
-            if (!consume_ch('.')) {
-                return set_error({scan_error::invalid_scanned_value,
-                                  "Expected `.` in subsecond value"});
-            }
-        }
-#if !SCN_DISABLE_LOCALE
-        else {
-            auto& state = get_localized_read_state();
-            CharT sep = state.numpunct_facet->decimal_point();
-            if (!consume_code_unit(sep)) {
-                return set_error(
-                    {scan_error::invalid_scanned_value,
-                     "Expected decimal separator in subsecond value"});
-            }
-        }
-#endif  // !SCN_DISABLE_LOCALE
-
-        auto str_res = scan<std::string>(
-            ranges::subrange{m_begin, m_range.end()}, []() -> decltype(auto) {
-                if constexpr (std::is_same_v<CharT, char>) {
-                    return "{:[0-9]}";
-                }
-                else {
-                    return L"{:[0-9]}";
-                }
-            }());
-        if (!str_res) {
-            return set_error(str_res.error());
-        }
-        if (str_res->begin() == m_begin) {
-            return set_error({scan_error::invalid_scanned_value,
-                              "Expected digits after `.` in subsecond value"});
-        }
-        m_begin = str_res->begin();
-
-        auto subsecond_str = std::move(str_res->value());
-        subsecond_str.insert(0, "0.");
-        auto dbl_res = scan<double>(subsecond_str, "{}");
-        if (!dbl_res) {
-            return set_error(dbl_res.error());
-        }
-
-        setter::set_subsec(*this, m_tm, m_st, dbl_res->value());
-
-#else  // !SCN_DISABLE_TYPE_STRING && !SCN_DISABLE_TYPE_DOUBLE
-        SCN_UNUSED(sys);
-        SCN_EXPECT(false);
-        SCN_UNREACHABLE;
-#endif
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_tz_offset(numeric_system sys = numeric_system::standard)
-    {
-        // [+|-]
-        if (m_begin == ranges::end(m_range)) {
-            return set_error({scan_error::end_of_input, "EOF"});
-        }
-        bool is_minus = false;
-        {
-            const auto sign_ch = *m_begin;
-            if (sign_ch == CharT{'+'}) {
-                ++m_begin;
-            }
-            else if (sign_ch == CharT{'-'}) {
-                is_minus = true;
-                ++m_begin;
-            }
-        }
-        if (m_begin == ranges::end(m_range)) {
-            return set_error({scan_error::end_of_input, "EOF"});
-        }
-
-        int hour = 0;
-        int minute = 0;
-        if (sys == numeric_system::standard) {
-            // hh[[:]mm]
-            hour = read_classic_unsigned_integer(2, 2);
-            if (m_begin != ranges::end(m_range)) {
-                auto it_before_colon = m_begin;
-                if (*m_begin == CharT{':'}) {
-                    ++m_begin;
-                }
-                if (m_begin == ranges::end(m_range) || *m_begin < CharT{'0'} ||
-                    *m_begin > CharT{'9'}) {
-                    m_begin = it_before_colon;
-                }
-                else {
-                    minute = read_classic_unsigned_integer(2, 2);
-                }
-            }
-        }
-        else {
-            // h[h][:mm]
-            hour = read_classic_unsigned_integer(1, 2);
-            if (m_begin != ranges::end(m_range)) {
-                auto it_before_colon = m_begin;
-                if (*m_begin == CharT{':'}) {
-                    ++m_begin;
-                    if (m_begin == ranges::end(m_range) ||
-                        *m_begin < CharT{'0'} || *m_begin > CharT{'9'}) {
-                        m_begin = it_before_colon;
-                    }
-                    else {
-                        minute = read_classic_unsigned_integer(2, 2);
-                    }
-                }
-            }
-        }
-
-        setter::set_tz_offset(
-            *this, m_tm, m_st,
-            std::chrono::minutes{(is_minus ? -1 : 1) * (hour * 60 + minute)});
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_tz_name()
-    {
-        auto res = scan<std::string>(
-            ranges::subrange{m_begin, m_range.end()}, []() -> decltype(auto) {
-                if constexpr (std::is_same_v<CharT, char>) {
-                    return "{:[a-zA-Z0-9-+_/]}";
-                }
-                else {
-                    return L"{:[a-zA-Z0-9-+_/]}";
-                }
-            }());
-        if (!res) {
-            set_error(res.error());
-        }
-        else {
-            setter::set_tz_name(*this, m_tm, m_st, std::move(res->value()));
-        }
-        m_begin = res->begin();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_loc_datetime(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized) {
-            const auto t = [&]() {
-                if (sys != numeric_system::standard) {
-                    return read_localized("%Ec", L"%Ec");
-                }
-                return read_localized("%c", L"%c");
-            }();
-
-            if (t) {
-                setter::set_full_year(*this, m_tm, m_st, t->tm_year + 1900);
-                setter::set_mon(*this, m_tm, m_st, t->tm_mon + 1);
-                setter::set_mday(*this, m_tm, m_st, t->tm_mday);
-                setter::set_hour24(*this, m_tm, m_st, t->tm_hour);
-                setter::set_min(*this, m_tm, m_st, t->tm_min);
-                setter::set_sec(*this, m_tm, m_st, t->tm_sec);
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-        // %c == %a %b %d %H:%M:%S %Y
-        constexpr CharT colon = ':';
-        on_weekday_name();
-        on_whitespace();
-        on_month_name();
-        on_whitespace();
-        on_day_of_month();
-        on_whitespace();
-        on_24_hour();
-        on_text(&colon, &colon + 1);
-        on_minute();
-        on_text(&colon, &colon + 1);
-        on_second();
-        on_whitespace();
-        on_full_year();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_loc_date(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized) {
-            const auto t = [&]() {
-                if (sys != numeric_system::standard) {
-                    return read_localized("%Ex", L"%Ex");
-                }
-                return read_localized("%x", L"%x");
-            }();
-
-            if (t) {
-                setter::set_full_year(*this, m_tm, m_st, t->tm_year + 1900);
-                setter::set_mon(*this, m_tm, m_st, t->tm_mon + 1);
-                setter::set_mday(*this, m_tm, m_st, t->tm_mday);
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-
-        // %x == %m/%d/%Y
-        constexpr CharT slash = '/';
-        on_dec_month();
-        on_text(&slash, &slash + 1);
-        on_day_of_month();
-        on_text(&slash, &slash + 1);
-        on_full_year();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_loc_time(numeric_system sys = numeric_system::standard)
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized) {
-            const auto t = [&]() {
-                if (sys != numeric_system::standard) {
-                    return read_localized("%EX", L"%EX");
-                }
-                return read_localized("%X", L"%X");
-            }();
-
-            if (t) {
-                setter::set_hour24(*this, m_tm, m_st, t->tm_hour);
-                setter::set_min(*this, m_tm, m_st, t->tm_min);
-                setter::set_sec(*this, m_tm, m_st, t->tm_sec);
-            }
-            return;
-        }
-#else
-        SCN_UNUSED(sys);
-#endif
-        // %X == %H:%M:%S
-        on_iso_time();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_us_date()
-    {
-        // %m/%d/%y
-        constexpr CharT slash = '/';
-        on_dec_month();
-        on_text(&slash, &slash + 1);
-        on_day_of_month();
-        on_text(&slash, &slash + 1);
-        on_short_year();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_iso_date()
-    {
-        // %Y-%m-%d
-        constexpr CharT dash = '-';
-        on_full_year();
-        on_text(&dash, &dash + 1);
-        on_dec_month();
-        on_text(&dash, &dash + 1);
-        on_day_of_month();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_loc_12_hour_time()
-    {
-#if !SCN_DISABLE_LOCALE
-        if (m_st.localized) {
-            if (auto t = read_localized("%r", L"%r")) {
-                setter::set_hour24(*this, m_tm, m_st, t->tm_hour);
-                setter::set_min(*this, m_tm, m_st, t->tm_min);
-                setter::set_sec(*this, m_tm, m_st, t->tm_sec);
-            }
-            return;
-        }
-#endif
-        // %r == %I:%M:%S %p
-        constexpr CharT colon = ':';
-        on_12_hour();
-        on_text(&colon, &colon + 1);
-        on_minute();
-        on_text(&colon, &colon + 1);
-        on_second();
-        on_whitespace();
-        on_am_pm();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_24_hour_time()
-    {
-        // %H:%M
-        constexpr CharT colon = ':';
-        on_24_hour();
-        on_text(&colon, &colon + 1);
-        on_minute();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_iso_time()
-    {
-        // %H:%M:%S
-        constexpr CharT colon = ':';
-        on_24_hour();
-        on_text(&colon, &colon + 1);
-        on_minute();
-        on_text(&colon, &colon + 1);
-        on_second();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_am_pm()
-    {
-        std::array<std::pair<std::string_view, bool>, 4> mapping = {{
-            {"am", false},
-            {"a.m.", false},
-            {"pm", true},
-            {"p.m.", true},
-        }};
-        if (auto b = try_one_of_str_nocase(mapping)) {
-            m_st.is_pm = *b;
-            return m_st.set_am_pm(*this);
-        }
-        set_error(
-            {scan_error::invalid_scanned_value, "Invalid am/pm specifier"});
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_epoch_offset()
-    {
-        unimplemented();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_duration_tick_count()
-    {
-        unimplemented();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
     void on_duration_suffix()
-    {
-        unimplemented();
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void verify()
-    {
-        m_st.verify(*this);
-        if (m_st.am_pm_set && m_st.hour12_set) {
-            setter::handle_am_pm(m_tm, m_st);
-        }
-        if (!m_st.full_year_set && (m_st.short_year_set || m_st.century_set)) {
-            setter::handle_short_year_and_century(m_tm, m_st);
-        }
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     scan_expected<void> get_error() const
-    {
-        return m_error;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void on_error(const char* msg)
-    {
-        set_error({scan_error::invalid_format_string, msg});
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     void set_error(scan_error e)
-    {
-        if (m_error.has_value()) {
-            m_error = unexpected(e);
-        }
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     iterator get_iterator() const
-    {
-        return m_begin;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
 private:
     void unimplemented()
-    {
-        on_error("Unimplemented");
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     int read_classic_unsigned_integer(int min_digits, int max_digits)
-    {
-        int digits_read = 0;
-        int accumulator = 0;
-        while (m_begin != m_range.end()) {
-            const auto ch = *m_begin;
-            if (ch < CharT{'0'} || ch > CharT{'9'}) {
-                break;
-            }
-            ++m_begin;
-            ++digits_read;
-            accumulator = accumulator * 10 + static_cast<int>(ch - CharT{'0'});
-            if (digits_read >= max_digits) {
-                break;
-            }
-        }
-        if (digits_read < min_digits) {
-            set_error(scan_error{scan_error::invalid_scanned_value,
-                                 "Too few integer digits"});
-            return -1;
-        }
-        return accumulator;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     bool consume_ch(char ch)
-    {
-        if (m_begin == m_range.end()) {
-            return false;
-        }
-        if (*m_begin == static_cast<CharT>(ch)) {
-            ++m_begin;
-            return true;
-        }
-        return false;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     bool consume_code_unit(CharT ch)
-    {
-        if (m_begin == m_range.end()) {
-            return false;
-        }
-        if (*m_begin == ch) {
-            ++m_begin;
-            return true;
-        }
-        return false;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     template <typename OptT, std::size_t N>
     std::optional<OptT> try_one_of_str_nocase(
         std::array<std::pair<std::string_view, OptT>, N>& options)
-    {
-        auto start_it = m_begin;
-        std::size_t options_available = N;
-        std::size_t chars_consumed = 0;
-        while (options_available >= 1 &&
-               options.front().first.size() > chars_consumed) {
-            std::size_t i = 0;
-            if (m_begin == m_range.end()) {
-                options_available = 0;
-                break;
-            }
-            const auto ch = *m_begin;
-            ++m_begin;
-            while (i < options_available) {
-                const auto cmp = static_cast<unsigned>(
-                    ch ^ options[i].first[chars_consumed]);
-                if (options[i].first.size() <= chars_consumed ||
-                    (cmp != 0 && cmp != 32)) {
-                    std::rotate(
-                        options.begin() + static_cast<std::ptrdiff_t>(i),
-                        options.begin() + static_cast<std::ptrdiff_t>(i) + 1,
-                        options.end());
-                    --options_available;
-                    continue;
-                }
-                ++i;
-            }
-            ++chars_consumed;
-        }
-        if (options_available != 1) {
-            m_begin = start_it;
-            return std::nullopt;
-        }
-        return options.front().second;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
 #if !SCN_DISABLE_LOCALE
     struct localized_read_state {
@@ -4723,86 +2164,19 @@ private:
     };
 
     localized_read_state& get_localized_read_state()
-    {
-        if (!m_loc_state) {
-            auto loc = [&]() {
-                if (m_st.localized) {
-                    return m_loc.get<std::locale>();
-                }
-                return std::locale::classic();
-            }();
-            if (!std::has_facet<typename localized_read_state::time_facet_type>(
-                    loc)) {
-                loc = std::locale(
-                    loc, new typename localized_read_state::time_facet_type{});
-            }
-            if (!std::has_facet<
-                    typename localized_read_state::numpunct_facet_type>(loc)) {
-                loc = std::locale(
-                    loc,
-                    new typename localized_read_state::numpunct_facet_type{});
-            }
-
-            m_loc_state = localized_read_state{
-                SCN_MOVE(loc),
-                &std::use_facet<typename localized_read_state::time_facet_type>(
-                    loc),
-                &std::use_facet<
-                    typename localized_read_state::numpunct_facet_type>(loc),
-                std::basic_stringstream<CharT>{}};
-
-            m_loc_state->dummy_stream.imbue(m_loc_state->locale);
-        }
-
-        return *m_loc_state;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     std::optional<std::tm> do_read_localized(std::basic_string_view<CharT> fmt)
-    {
-        const auto& facet = *get_localized_read_state().time_facet;
-        std::ios_base::iostate err{std::ios_base::goodbit};
-        std::tm tm{};
-        auto&& common_range = ranges::views::common(m_range);
-        auto iter =
-            facet.get(ranges::begin(common_range), ranges::end(common_range),
-                      m_loc_state->dummy_stream, err, &tm, fmt.data(),
-                      fmt.data() + fmt.size());
-        if ((err & std::ios_base::failbit) != 0) {
-            set_error({scan_error::invalid_scanned_value,
-                       "Failed to scan localized datetime"});
-            return std::nullopt;
-        }
-        if constexpr (ranges::common_range<Range>) {
-            m_begin = SCN_MOVE(iter);
-        }
-        else {
-            m_begin = SCN_MOVE(iter.base());
-        }
-        return tm;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     std::optional<std::tm> read_localized(std::string_view fmt,
                                           std::wstring_view wfmt)
-    {
-        SCN_UNUSED(fmt);
-        SCN_UNUSED(wfmt);
-        if constexpr (std::is_same_v<CharT, char>) {
-            return do_read_localized(fmt);
-        }
-        else {
-            return do_read_localized(wfmt);
-        }
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 
     std::optional<localized_read_state> m_loc_state;
 #else
     std::optional<std::tm> read_localized(std::string_view, std::wstring_view)
-    {
-        set_error(
-            {scan_error::invalid_format_string,
-             "Failed to scan localized datetime with SCN_DISABLE_LOCALE on"});
-        return std::nullopt;
-    }
+    { __builtin_trap() /* STUB: not implemented */; }
 #endif  // !SCN_DISABLE_LOCALE
 
     Range m_range;
@@ -4818,40 +2192,12 @@ auto chrono_scan_inner_impl(std::basic_string_view<CharT> fmt,
                             T& t,
                             Context& ctx)
     -> scan_expected<typename Context::iterator>
-{
-    {
-        SCN_TRY(it,
-                detail::internal_skip_classic_whitespace(ctx.range(), false));
-        ctx.advance_to(SCN_MOVE(it));
-    }
-
-    auto r = detail::tm_reader<T, typename Context::range_type, CharT>(
-        ctx.range(), t, ctx.locale());
-    detail::parse_chrono_format_specs(fmt.data(), fmt.data() + fmt.size(), r);
-    if (auto e = r.get_error(); SCN_UNLIKELY(!e)) {
-        return unexpected(e.error());
-    }
-    return r.get_iterator();
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename CharT, typename T, typename Context>
 auto chrono_scan_impl(std::basic_string_view<CharT> fmt_str, T& t, Context& ctx)
     -> scan_expected<typename Context::iterator>
-{
-    if (!impl::is_entire_source_contiguous(ctx.range())) {
-        // ctx.begin() stores parent (buffer) -> not contiguous
-        return chrono_scan_inner_impl(fmt_str, t, ctx);
-    }
-
-    auto crange = impl::get_as_contiguous(ctx.range());
-    auto contiguous_ctx = impl::basic_contiguous_scan_context<CharT>(
-        ranges::subrange<const CharT*>(crange.data(),
-                                       crange.data() + crange.size()),
-        ctx.args(), ctx.locale());
-    auto begin = contiguous_ctx.begin();
-    SCN_TRY(it, chrono_scan_inner_impl(fmt_str, t, contiguous_ctx));
-    return ctx.begin().batch_advance(std::distance(begin, it));
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template auto chrono_scan_impl(std::string_view, std::tm&, scan_context&)
     -> scan_expected<scan_context::iterator>;
@@ -4892,59 +2238,12 @@ SCN_PUBLIC basic_scan_istream_buffer<CharT>::~basic_scan_istream_buffer() =
 
 template <typename CharT>
 SCN_PUBLIC bool basic_scan_istream_buffer<CharT>::do_fill()
-{
-    SCN_EXPECT(m_stream);
-
-    if (!this->m_current_view.empty()) {
-        this->m_putback_buffer.append(this->m_current_view.begin(),
-                                      this->m_current_view.end());
-    }
-    this->m_current_view = {};
-
-    auto& streambuf = *m_stream->rdbuf();
-    const auto peek_result = streambuf.sgetc();
-    if (traits::eq_int_type(peek_result, traits::eof())) {
-        return false;
-    }
-
-    const auto n_avail = streambuf.in_avail();
-    if (n_avail == 0) {
-        // Zero characters available, but we got one with `sgetc`.
-        // Use that, and advance the sequence.
-        const auto bump_result = streambuf.sbumpc();
-        SCN_ENSURE(bump_result == peek_result);
-        m_buf.resize(1);
-        m_buf[0] = traits::to_char_type(peek_result);
-        this->m_current_view = std::basic_string_view<CharT>{m_buf.data(), 1};
-        return true;
-    }
-    if (n_avail < 0) {
-        // EOF or error
-        return false;
-    }
-    const auto n_avail_u = static_cast<std::size_t>(n_avail);
-    m_buf.resize(n_avail_u);
-
-    const auto n_read =
-        static_cast<std::size_t>(streambuf.sgetn(m_buf.data(), n_avail));
-    SCN_EXPECT(n_read == n_avail_u);
-    this->m_current_view = std::basic_string_view<CharT>{m_buf.data(), n_read};
-    return true;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template <typename CharT>
 SCN_PUBLIC bool basic_scan_istream_buffer<CharT>::do_sync(
     std::ptrdiff_t position)
-{
-    SCN_EXPECT(m_stream);
-    auto& streambuf = *m_stream->rdbuf();
-    return impl::buffer_sync_helper(position, this->m_current_view,
-                                    this->m_putback_buffer, [&](CharT ch) {
-                                        return !traits::eq_int_type(
-                                            streambuf.sputbackc(ch),
-                                            traits::eof());
-                                    }) == position;
-}
+{ __builtin_trap() /* STUB: not implemented */; }
 
 template basic_scan_istream_buffer<char>::basic_scan_istream_buffer(
     std::istream&) noexcept;
